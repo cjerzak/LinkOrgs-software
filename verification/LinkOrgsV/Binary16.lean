@@ -1,5 +1,5 @@
 module
-public import LinkOrgsV.Spec
+public import LinkOrgsV.Equiv
 
 /-! T1 level 3. Exact binary16 decoding, including subnormals. The
 link between each bit pattern and the recorded CPU run is trusted. -/
@@ -48,6 +48,29 @@ theorem certificate_sound (a b c d z : ℕ) (ε : ℚ) (h : certify a b c d z ε
       have u : Real.sqrt (r:ℝ) ≤ (q:ℝ) + ε :=
         Real.sqrt_le_iff.mpr ⟨by positivity, by exact_mod_cast hu⟩
       exact ⟨r,q,rfl,rfl,abs_le.mpr ⟨by linarith, by linarith⟩⟩
+
+/-- T1. Every successful certificate bounds the discrepancy from the
+actual traced real-valued program at these decoded input coordinates. -/
+theorem certificate_vs_export (a b c d z : ℕ) (ε : ℚ)
+    (h : certify a b c d z ε = true) :
+    ∃ x y u v q, decode a = some x ∧ decode b = some y ∧
+      decode c = some u ∧ decode d = some v ∧ decode z = some q ∧
+      |(q : ℝ) - Baseline.colDists (n := 1) ![(x:ℝ), (y:ℝ)]
+        (fun i _ => ![(u:ℝ), (v:ℝ)] i) 0| ≤ (ε:ℝ) := by
+  obtain ⟨r,q,hr,hq,he⟩ := certificate_sound _ _ _ _ _ _ h
+  cases ha : decode a <;> simp [reference,ha] at hr
+  case some x =>
+    cases hb : decode b <;> simp [hb] at hr
+    case some y =>
+      cases hc : decode c <;> simp [hc] at hr
+      case some u =>
+        cases hd : decode d <;> simp [hd] at hr
+        case some v =>
+          subst r
+          refine ⟨x,y,u,v,q,rfl,rfl,rfl,rfl,hq,?_⟩
+          rw [colDists_eq_spec, Spec.smoothed, Spec.squared, Fin.sum_univ_two]
+          push_cast at he
+          simpa using he
 
 theorem decoder_boundaries :
     decode 0x8000 = some 0 ∧ decode 0x0001 = some (1 / 2^24) ∧
