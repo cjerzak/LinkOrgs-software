@@ -2,15 +2,15 @@
 
 The fixes live on `fix/verification-findings` at
 `ef232a639cc1755827dbf9b1daf633a618b0637b`. The comparison point is
-`7e33acddbc1ed84f1bcfd7bb54f1592f5a2dca17`. The proposed next step is
-a local merge into `verification/lean` for proofs and replay. The primary
+`7e33acddbc1ed84f1bcfd7bb54f1592f5a2dca17`. The author approved this candidate on December 29, 2026 for a local
+merge into `verification/lean` for proofs and replay. Merge `48d03f6`
+contains exactly the reviewed package sources. The primary
 branch, publication, release, push and pull request each remain outside
 that authorization.
 
 The [claim](CLAIM.md) records the five decisions. The fixes branch has a
 [release history](../LinkOrgs/NEWS.md) and updated examples in the
-[README](../README.md). Before the local merge, open those files in the
-fixes worktree. The [test record](evidence/regressions.tsv) identifies each
+[README](../README.md). The [test record](evidence/regressions.tsv) identifies each
 change, its initial failing probe and the complete suite after the change.
 For F4 the failing probe concerns the missing explanation in the help page.
 The F2 optimization followed a separate timing experiment.

@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 base=7e33acddbc1ed84f1bcfd7bb54f1592f5a2dca17
 candidate=ef232a639cc1755827dbf9b1daf633a618b0637b
-workspace=$base
+workspace=$candidate
 export LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-4}" ELAN_TOOLCHAIN
 ELAN_TOOLCHAIN=$(cat lean-toolchain)
 export JAX_PLATFORMS=cpu JAX_ENABLE_COMPILATION_CACHE=false JAX_ENABLE_X64=false
@@ -84,12 +84,18 @@ echo "All baseline checks, the axiom audit and kernel replay passed."
 # Test the reviewed package in its own private library, independently of
 # the historical proof and observation capture.
 run_package "$candidate" fixes
+Rscript --vanilla bridge/export.R "$work/fixes/LinkOrgs" "$candidate" "$work/fixes"
+diff -u LinkOrgsV/Corrected.lean "$work/fixes/Corrected.lean"
+cmp evidence/jax-fixed.json "$work/fixes/jax.json"
+"$PYTHON" bridge/arithmetic.py "$work/fixes/Corrected.lean"
 Rscript --vanilla bridge/corrected.R "$work/calibration.tsv"
 diff -u evidence/calibration.tsv "$work/calibration.tsv"
 Rscript --vanilla bridge/embedding.R
 Rscript --vanilla bridge/quantiles.R "$work"
 Rscript --vanilla bridge/exhaustive.R
-Rscript --vanilla bridge/network.R "$work"
+Rscript --vanilla bridge/network.R "$work/fixes"
+Rscript --vanilla bridge/differential.R "$work/fixes" fixed
+"$PYTHON" bridge/patched_mutations.py "$work/fixes"
 Rscript --vanilla bridge/directory.R "$work/directory.tsv"
 diff -u evidence/directory.tsv "$work/directory.tsv"
 echo "All candidate package checks passed."

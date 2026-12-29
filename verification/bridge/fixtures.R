@@ -76,3 +76,23 @@ option_case <- function() {
                                 AveMatchNumberPerAlias=NULL,MaxDist=0,ReturnProgress=FALSE))
   c(getOption("timeout"),is.null(getOption("LinkOrgs.quiet")))
 }
+
+# Join fixtures compare integer identities and the original values of the
+# two keys. Sorting only makes the test independent of the result's row order.
+join_fixture <- function(raw, network, merged, x, y, lhs, rhs) {
+  m <- nrow(x)
+  n <- nrow(y)
+  encode <- function(v) if (!length(v)) "-" else paste(v,collapse=",")
+  ids <- function(tbl) if (is.null(tbl)) integer() else tbl$rowx + (tbl$rowy-1L)*m
+  dictionary <- unique(c(x[[lhs]],y[[rhs]]))
+  code <- function(v) match(v,dictionary)
+  input <- paste("J",m,n,encode(ids(raw)),encode(ids(network)),encode(code(x[[lhs]])),
+                 encode(code(y[[rhs]])),sep="\t")
+  indices <- ids(merged)
+  right <- if (lhs==rhs) paste0(rhs,".y") else rhs
+  values <- cbind(indices,code(merged[[lhs]]),code(merged[[right]]))
+  stopifnot(!anyDuplicated(indices),setequal(indices,c(ids(raw),ids(network))),
+            identical(merged[[lhs]],x[[lhs]][merged$rowx]),
+            identical(merged[[right]],y[[rhs]][merged$rowy]))
+  list(input=input, answer=encode(as.vector(t(values[order(indices),,drop=FALSE]))))
+}

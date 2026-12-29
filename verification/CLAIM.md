@@ -1,7 +1,9 @@
-# Proposed verification claims for LinkOrgs
+# Approved verification claims for LinkOrgs
 
 **Approved on December 29, 2026.** The author approved D1–D5 as drafted
-before proof work began. Package fixes require a separate review. The baseline is
+before proof work began. The author separately approved the package changes on December 29,
+2026 at `ef232a639cc1755827dbf9b1daf633a618b0637b` for a local merge
+only into `verification/lean` (merge `48d03f696fa9f945ee74c5c83ec23a576f36fb9d`). The baseline is
 `cjerzak/LinkOrgs-software@7e33acddbc1ed84f1bcfd7bb54f1592f5a2dca17`.
 Every result must identify its revision, source fingerprint, specification,
 capture route, valid inputs and assumptions. A failing baseline example stays
@@ -9,7 +11,7 @@ in the record even when a later revision passes.
 
 ## Approved decisions
 
-| ID | Proposed behavior | Consequence |
+| ID | Approved behavior | Consequence |
 | --- | --- | --- |
 | D1 | Return every pair with a defined distance at or below the threshold. | For Jaccard with positive q and threshold below 1, index all windows of length q, using the same q as the distance. Compare short names directly. Use exhaustive candidates for other metrics and thresholds ≥ 1. Measure the cost before changing the filter. |
 | D2 | Retain the geometric target for `AveMatchNumberPerAlias = A`. | The approximate total is A√(nx ny), capped at nx ny. With 100 × 900 and A = 2 this targets 600 in total, or 6 per x row and 2/3 per y row on average. Calibration must include the whole sample cross product before excluding nonfinite distances. |
@@ -17,7 +19,7 @@ in the record even when a later revision passes.
 | D4 | Use √(Σᵢ(xᵢ − yᵢ)² / d) for the default embedding distance on both paths, with d > 0. | Remove smoothing and input rounding. Identical vectors have distance zero. Existing thresholds in unscaled Euclidean units require division by √d. Custom metrics keep their own units. |
 | D5 | Retain every distinct processed alias–community link. | For each side and community take the minimum admitted link distance. For a shared community score the larger of these two minima times `RelThresNetwork` (default 1.5). Take the minimum among those scores and any admitted direct score. Omit pairs with no evidence. |
 
-The network rule is a proposed software contract. The published paper does
+The network rule is an approved software contract. The published paper does
 not specify the multiplier. Thresholds apply to the direct and directory
 searches separately, before combination. The default factor is nonnegative.
 
@@ -67,6 +69,6 @@ repository task. Paper line references above come from the supplied plan.
 The paper identifiers supplied there are SHA-256 prefixes
 `41323e4a399674c1` and `18bf12838f1b443f` for the main text and appendix.
 
-After claim approval, record counterexamples before fixing defects. The
-fixes stay on a separate local branch until a second review. No push,
+The original counterexamples and the stand-alone fixes branch are retained.
+No push,
 pull request or merge into the primary branch is authorized by this record.

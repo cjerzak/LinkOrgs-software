@@ -7,8 +7,8 @@ R package. The software, numerical runtime and published empirical results
 have separate trust boundaries.
 
 **Review status.** D1–D5 were approved before proof work. The [candidate
-review](REVIEW.md) covers the local R changes. Agreement proofs for that
-revision await the separate step 6 approval. The original checkout and the
+review](REVIEW.md) covers the local R changes. The author approved the candidate separately at step 6.
+Only `verification/lean` received the local merge (`48d03f6`). The original checkout and the
 published manuscript are unchanged. No release or remote operation is part
 of this work.
 

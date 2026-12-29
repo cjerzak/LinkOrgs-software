@@ -21,7 +21,7 @@ run <- function() {
   set.seed(584)
   words <- c("a", "aba","abc","aac","abcc","abcde","abcx","abxde","acb","abx","cc","zyx","东北")
   community <- c("g1","g2","a_b","104","1102")
-  rows <- answers <- classes <- character()
+  rows <- answers <- classes <- joins <- keys <- character()
   for (round in 1:48) {
     directory <- data.frame(alias_name=c("aba","aba","abc","abc","abx","acb",sample(words,10,TRUE)),
         canonical_id=c("g1","g2","g1","g1","g2","104",sample(community,10,TRUE)))
@@ -41,6 +41,9 @@ run <- function() {
     r <- exact_distances(y$b,directory$alias_name,method="osa")
     groups <- split(seq_len(nrow(directory)),directory$canonical_id)
     z <- out$z
+    fixture <- join_fixture(out$z_RawNames,out$z_Network,z,x,y,"a","b")
+    joins <- c(joins,fixture$input)
+    keys <- c(keys,fixture$answer)
     seen <- paths <- 0L
     for (i in seq_len(nrow(x))) for (j in seq_len(nrow(y))) {
       d <- raw[i,j]
@@ -73,6 +76,8 @@ run <- function() {
   }
   stopifnot(length(unique(classes))==4L)
   print(table(classes))
+  writeLines(joins,file.path(root,"joins.tsv"))
+  writeLines(keys,file.path(root,"join-answers.tsv"))
   writeLines(rows,file.path(root,"network.tsv"))
   writeLines(answers,file.path(root,"network-answers.tsv"))
   cat(length(rows),"network combinations and returned row counts matched exhaustive enumeration\n")

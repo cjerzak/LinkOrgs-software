@@ -4,7 +4,12 @@ stopifnot(normalizePath(find.package("LinkOrgs")) ==
           normalizePath(file.path(Sys.getenv("R_LIBS"),"LinkOrgs")))
 data.table::setDTthreads(1L)
 options(sd_num_thread=1L)
-folder <- normalizePath(commandArgs(TRUE)[1])
+args <- commandArgs(TRUE)
+folder <- normalizePath(args[1])
+fixed <- length(args)>1L && args[2]=="fixed"
+driver <- if (fixed) "bridge/Patched.lean" else "bridge/Differential.lean"
+limits <- if (fixed) c(0,.25,.5,.75,1,2) else c(0,.5,1)
+scale <- if (fixed) 4L else 2L
 tests <- answers <- list()
 add <- function(input, output) {
   tests[[length(tests)+1L]] <<- input
@@ -18,7 +23,7 @@ missing <- function(x) ifelse(is.na(x),"#NA",x)
 for (order in list(1:2,2:1)) {
   a <- sets[[order[1]]]
   b <- sets[[order[2]]]
-  for (q in 1:3) for (limit in c(0,.5,1)) {
+  for (q in 1:3) for (limit in limits) {
     z <- discrete(a,b,limit,q=q)
     grid <- expand.grid(i=seq_along(a),j=seq_along(b))
     # Compare each pair independently. In stringdist 0.9.17, a batched
@@ -28,8 +33,9 @@ for (order in list(1:2,2:1)) {
     keep <- (grid$i+(grid$j-1)*length(a)) %in% (z$ix+(z$iy-1)*length(a))
     stopifnot(sum(keep)==nrow(z), !anyNA(z$stringdist),
               all(abs(gold[z$ix+(z$iy-1)*length(a)]-z$stringdist)<1e-12))
+    if (fixed) stopifnot(identical(keep,!is.na(gold) & gold<=limit))
     add(paste("M",as.integer(length(a)>length(b)),grid$i,grid$j,missing(a[grid$i]),
-              missing(b[grid$j]),q,2*limit,sep="\t"),
+              missing(b[grid$j]),q,scale*limit,sep="\t"),
         data.frame(i=grid$i,j=grid$j,dist=gold,hit=as.integer(keep)))
   }
 }
@@ -44,9 +50,11 @@ for (k in 1:60) {
   if (length(p)>1L) p <- c(p,p[1])
   if (length(t)>1L) t <- c(t,t[1])
   z <- AssessMatchPerformance(x,y,universe[p,],universe[t,],by.x="a",by.y="b")
-  add(paste("C",12,collapse(p),collapse(t),sep="\t"),collapse(z[1:4]))
+  add(paste("C",12,collapse(p),collapse(t),sep="\t"),collapse(if (fixed) z else z[1:4]))
 }
-for (n in c(50L,51L,52L,60L,101L)) {
+if (fixed) {
+  source("bridge/extended.R")
+} else for (n in c(50L,51L,52L,60L,101L)) {
   for (k in if (n<=50L) 1L else c(1L,2L,3L,n-1L)) {
     breaks <- round(seq(.5,n,length.out=k+1L))
     idx <- cut(seq_len(n),breaks,labels=FALSE)
@@ -57,7 +65,7 @@ for (n in c(50L,51L,52L,60L,101L)) {
 inputs <- file.path(folder,"inputs.tsv")
 outputs <- file.path(folder,"outputs.tsv")
 writeLines(unlist(tests),inputs)
-stopifnot(system2("lake",c("env","lean","--run","bridge/Differential.lean",shQuote(inputs)),
+stopifnot(system2("lake",c("env","lean","--run",driver,shQuote(inputs)),
                   stdout=outputs)==0L)
 lines <- readLines(outputs)
 stopifnot(length(lines)==length(unlist(tests)))
@@ -75,4 +83,5 @@ for (i in seq_along(tests)) {
                             " got ",got[which(!success)[1]])
   } else if (!identical(got,want)) stop(tests[[i]]," expected ",want," got ",got)
 }
+print(table(substr(unlist(tests),1,1)))
 cat(length(lines),"differential checks passed\n")
