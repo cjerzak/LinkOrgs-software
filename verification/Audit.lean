@@ -30,6 +30,8 @@ import all LinkOrgsV.Threshold
 import all LinkOrgsV.Transfer
 import all LinkOrgsV.Workers
 
+import all LinkOrgsV.Ties
+
 /- Every declaration in the imported project, including private declarations,
 must use only the standard axioms. Require the headline results separately. -/
 open Lean LinkOrgsV
@@ -84,7 +86,9 @@ run_cmd do
       ``Patched.repeated_rows, ``Patched.linkage_eq_filter,
       ``Binary64.decoder_boundaries, ``Binary64.certificate_vs_exports,
       ``Patched.directory_preserves, ``Patched.all_aliases, ``Patched.directory_eq_spec,
-      ``Patched.directory_order, ``Patched.second_link_example] do
+      ``Patched.directory_order, ``Patched.second_link_example,
+      ``Patched.sample_hit, ``Patched.sample_tie_count, ``Patched.tie_example,
+      ``Patched.floor_example] do
     unless seen.contains t do throwError "Missing theorem {t}"
   unless samples == 10 do throwError "Expected 10 binary16 observations, found {samples}"
   unless doubles == 30 do throwError "Expected 30 binary64 observations, found {doubles}"

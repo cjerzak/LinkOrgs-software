@@ -17,3 +17,4 @@ public import LinkOrgsV.Samples
 public import LinkOrgsV.Samples64
 public import LinkOrgsV.Threshold
 public import LinkOrgsV.Workers
+public import LinkOrgsV.Ties

@@ -31,3 +31,18 @@ stopifnot(identical(vapply(results,function(z)z$matched,integer(1)),c(840L,606L)
 output <- do.call(rbind,results)
 print(output)
 write.table(output,commandArgs(TRUE)[1],sep="\t",quote=FALSE,row.names=FALSE)
+
+# The 2 × 2 examples in Ties.lean have the same target of two. The last
+# contains no repeated distances. Its floor alone admits two extra rows.
+small <- function(a,b,cutoff,ids) {
+  x <- matrix(c(0,-a),ncol=1L)
+  y <- matrix(c(0,b),ncol=1L)
+  threshold <- GetCalibratedDistThres(x,y,AveMatchNumberPerAlias=1,ReturnProgress=FALSE)
+  matches <- pFuzzyMatch_euclidean(x=data.frame(i=1:2),y=data.frame(j=1:2),
+     embedx=x,embedy=y,AveMatchNumberPerAlias=1,ReturnProgress=FALSE)
+  stopifnot(threshold==cutoff,identical(sort(matches$i+2L*(matches$j-1L)),ids),
+            all(abs(matches$stringdist-abs(x[matches$i]-y[matches$j]))<1e-15))
+}
+small(1/4,1/4,1/4,1:3)
+small(1e-7,2e-7,1e-6,1:4)
+cat("Both 2 by 2 cases reproduced the tied and floored counts in Ties.lean\n")
