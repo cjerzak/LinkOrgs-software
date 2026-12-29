@@ -40,3 +40,5 @@
   normalization for both inputs and the directory.
 * F19. Both fuzzy matching wrappers retain original column names for
   one-column inputs, including zero-row results.
+* F7. When both inputs use the same matching column, the right-hand name
+  appears with a `.y` suffix. The original left-hand column keeps its name.

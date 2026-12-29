@@ -78,6 +78,8 @@
 #'
 #' @details Each matching pair of input rows is returned once. Repeated names
 #'   retain all associated records, including repeated years in panel data.
+#'   When the keys share a name, the left key keeps its name and the right
+#'   key receives a `.y` suffix. Both original values are retained.
 #'
 #' `LinkOrgs` automatically processes the name text for each dataset
 #'   (specified by `by` or `by.x` and `by.y`). Text preprocessing includes:
@@ -529,6 +531,7 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
 
   # save original names for later merging
   by_x_orig <- x[[by.x]]; by_y_orig <- y[[by.y]]
+  output_y <- if (identical(by.x,by.y)) paste0(by.y, ".y") else by.y
 
   # A match identifies a pair of input rows. Equal names need distinct IDs.
   if(!is.null(by)){ by.x <- by.y <- by }
@@ -672,7 +675,7 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
     # No matches found from either method - return empty data frame
     print2("Warning: No matches found")
     empty_cols <- c(setdiff(colnames_x_orig, c("Xref__ID", "UniversalMatchCol")),
-                    setdiff(colnames_y_orig, c("Yref__ID", "UniversalMatchCol")),
+                    setdiff(colnames_y_orig, c("Yref__ID", "UniversalMatchCol")), output_y,
                     "stringdist",
                     "minDist")
     z <- LinkOrgsEmptyDataFrame(empty_cols)
@@ -740,7 +743,7 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
   z <- DeconflictNames(z)
 
   #undo modifications to names for processing
-  z[[by.y]] <- by_y_orig[z$Yref__ID]
+  z[[output_y]] <- by_y_orig[z$Yref__ID]
   z[[by.x]] <- by_x_orig[z$Xref__ID]
   z <- z[, !colnames(z) %fin% c("ID_MATCH.x", "ID_MATCH.y",
                                 'Yref__ID', 'Xref__ID')]
@@ -754,13 +757,14 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
   }
 
   if( ReturnDiagnostics == F ){
-    z <- z[, colnames(z)[colnames(z) %fin% c(colnames(x), colnames(y),
+    z <- z[, colnames(z)[colnames(z) %fin% c(colnames(x), colnames(y), output_y,
                                              grep(colnames(z), pattern = "stringdist", value = T), "minDist")]]
     z <- z[, !colnames(z) %fin% "UniversalMatchCol"]
   }
 
   # if(any(is.na( z[[by.x]] ))){browser()}; if(any(is.na( z[[by.y]] ))){browser()}
 
+  if (by.x == by.y) z <- z[, c(by.x, output_y, setdiff(names(z), c(by.x,output_y))), drop=FALSE]
   print2("Returning matched dataset!")
   if(ReturnDecomposition == T){ z <- list("z" = z,
                                           "z_RawNames" = z_RawNames,
