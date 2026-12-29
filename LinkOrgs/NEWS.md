@@ -31,3 +31,6 @@
   Custom metrics retain their units and argument order.
 * F14. Promote table counts before multiplication. Large cross products
   no longer overflow 32-bit integers in core selection or assessment.
+* F16. Deduplicate truth and predictions independently, including empty
+  tables and singletons. Count the two keys as separate fields so names
+  containing delimiters remain distinct.

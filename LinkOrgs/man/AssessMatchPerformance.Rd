@@ -44,7 +44,7 @@ A named numeric vector with the following elements:
 \item{FalseNegatives}{Number of matches in \code{z_true} that are not in \code{z}.}
 \item{TrueNegatives}{Number of non-matches correctly identified (total pairs minus
 TP, FP, and FN).}
-\item{MatchedDatasetSize}{Number of rows in the predicted matches \code{z}.}
+\item{MatchedDatasetSize}{Number of distinct key pairs in the predicted matches \code{z}.}
 }
 }
 \description{
@@ -52,6 +52,9 @@ Computes match performance metrics (true/false positive and true/false negative 
 by comparing predicted matches against a ground-truth dataset.
 }
 \details{
+Predictions and ground truth are each deduplicated by the two
+key values. Each key pair counts once even for inputs with repeated
+rows. Missing keys and a literal \code{"NA"} remain distinct.
 The product of the distinct key counts is computed in double
 precision. All integers up to \code{2^53} are representable exactly.
 }
