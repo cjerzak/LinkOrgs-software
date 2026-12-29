@@ -95,6 +95,9 @@
 #' combine the closest admitted distance on each side by taking the larger
 #' distance and multiplying it by `RelThresNetwork`. The smallest available
 #' score across communities and the direct match is returned as `minDist`.
+#' The columns `stringdist` and `stringdist2network` give the direct and
+#' weighted network distances. An unavailable score is `NA`. With diagnostics,
+#' the two component distances for the selected community are unweighted.
 #'
 #' To use combined machine learning and network methods, set `algorithm` to
 #' `"bipartite"` or `"markov"`, and `DistanceMeasure` to `"ml"`.
@@ -567,172 +570,67 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
                                   x = x, by.x = by.x, embedx = embedx,
                                   y = y, by.y = by.y, embedy = embedy,
                                   embedDistMetric = embedDistMetric,
-                                  DistanceMeasure = DistanceMeasure, q = qgram, nCores = nCores, 
+                                  DistanceMeasure = DistanceMeasure, qgram = qgram, nCores = nCores,
                                   ReturnProgress = ReturnProgress,
                                   MaxDist = MaxDist, AveMatchNumberPerAlias = AveMatchNumberPerAlias))
   # View(z_RawNames[order(z_RawNames$stringdist),c(by.x,by.y,"stringdist")])
 
-  if(algorithm %in% c("markov","bipartite","lookup")){
-    print2("Searching for LinkedIn network matches")
-    pFuzzyMatch_internal <- function(key_){
-      print2("Searching for network matches...")
-      key_by_ref <- eval(parse(text = sprintf("by.%s",key_)))
-      xory_by_ref <- eval(parse(text = sprintf("%s",key_)))
+  # Score only actual evidence. Keep integer row indices throughout the
+  # directory join so a repeated name never stands in for another record.
+  pair_cols <- c("Xref__ID", "Yref__ID")
+  z <- z_RawNames[c(pair_cols, "stringdist")]
+  z$minDist <- z$stringdist
+  if (algorithm %in% c("markov", "bipartite")) {
+    if (!is.numeric(RelThresNetwork) || length(RelThresNetwork) != 1L ||
+        !is.finite(RelThresNetwork) || RelThresNetwork < 0)
+      stop("RelThresNetwork must be a single finite nonnegative multiplier")
 
-      if(algorithm != "lookup"){
-        MatchedIntoNetwork <- pFuzzyMatchFxn_touse(
-                    x = xory_by_ref, by.x = key_by_ref, embedx = ifelse(key_ == 'x', yes = list(embedx), no = list(embedy))[[1]],
-                    y = directory_red, by.y = "alias_name", embedy = linkedIn_embeddings,
-                    embedDistMetric = embedDistMetric,
-                    DistanceMeasure = DistanceMeasure, q = qgram, nCores = nCores,
-                    ReturnProgress = ReturnProgress,
-                    MaxDist = MaxDist_network, AveMatchNumberPerAlias = AveMatchNumberPerAlias_network)
-        MatchedIntoNetwork <- DeconflictNames(MatchedIntoNetwork)
-      }
-      if(algorithm == "lookup"){
-        MatchedIntoNetwork <- merge(xory_by_ref, by.x = key_by_ref, all.x = F,
-              directory_red, by.y = "alias_name", all.y = F)
-        MatchedIntoNetwork$stringdist <- runif(nrow(MatchedIntoNetwork),0,0.0000001) # add to avoid problems with Deduplication checks
-      }
-
-      print2("De-duplicating merge among duplicates to canonical_id [keeping closest match]...")
-      MatchedIntoNetwork$duplication_check <- paste(MatchedIntoNetwork[[key_by_ref]],
-                                                    MatchedIntoNetwork[["canonical_id"]], sep = "_")
-      minDist_vec <- tapply(MatchedIntoNetwork$stringdist, MatchedIntoNetwork$duplication_check, min)
-      MatchedIntoNetwork$stringdist <- minDist_vec[ MatchedIntoNetwork$duplication_check  ]
-
-      # drop duplicates after calculating stringdist like so
-      MatchedIntoNetwork <- MatchedIntoNetwork[!duplicated(MatchedIntoNetwork$duplication_check),]
-
-      print2(sprintf("Done deduplicating; final dimensions: %s...", nrow(MatchedIntoNetwork)))
-      gc(); return( MatchedIntoNetwork )
+    directory_links <- function(input, key, embeddings, id, leg) {
+      links <- pFuzzyMatchFxn_touse(
+        x=input, by.x=key, embedx=embeddings,
+        y=directory_red, by.y="alias_name", embedy=linkedIn_embeddings,
+        embedDistMetric=embedDistMetric, DistanceMeasure=DistanceMeasure,
+        qgram=qgram, nCores=nCores, ReturnProgress=ReturnProgress,
+        MaxDist=MaxDist_network, AveMatchNumberPerAlias=AveMatchNumberPerAlias_network)
+      # Keep the closest admitted alias per input row and community.
+      links <- links[order(links$stringdist,na.last=NA), c(id,"canonical_id","stringdist")]
+      links <- links[!duplicated(links[c(id,"canonical_id")]), , drop=FALSE]
+      names(links)[3L] <- leg
+      links
     }
-
-    # perform analysis via network
-    x2Network <- pFuzzyMatch_internal(key_ = 'x')
-    y2Network <- pFuzzyMatch_internal(key_ = 'y')
-
-    # merge into network - some redundancies may emerge due to multiple observations per name
-    x2Network <- DeconflictNames( merge(x = as.matrix(x), by.x = by.x,
-                       y = as.matrix(x2Network), by.y = by.x, all = F) )
-
-    # Check for empty x2Network before operating on it
-    if (!is.null(x2Network) && nrow(x2Network) > 0) {
-      colnames(x2Network)[colnames(x2Network) %in% 'stringdist'] <- "stringdist.x2network"
-      x2Network$canonical_id <- as.character(x2Network$canonical_id)
-    }
-
-    y2Network <- DeconflictNames( merge(x = as.matrix(y), by.x = by.y,
-                      y = as.matrix(y2Network), by.y = by.y, all = F) )
-
-    # Check for empty y2Network before operating on it
-    if (!is.null(y2Network) && nrow(y2Network) > 0) {
-      colnames(y2Network)[colnames(y2Network) %in% 'stringdist'] <- "stringdist.y2network"
-      y2Network$canonical_id <- as.character(y2Network$canonical_id)
-    }
-
-    # merge network into network (only if both x2Network and y2Network have data)
-    if (!is.null(x2Network) && nrow(x2Network) > 0 &&
-        !is.null(y2Network) && nrow(y2Network) > 0) {
-      z_Network <- DeconflictNames( as.data.frame(merge(x2Network, y2Network, by="canonical_id", all=F)) )
-
-      # Handle empty merge result - set to NULL so downstream NULL checks work correctly
-      if (is.null(z_Network) || nrow(z_Network) == 0) {
-        z_Network <- NULL
-      } else {
-        colnames(z_Network)[colnames(z_Network) == "canonical_id"] <- "ID_MATCH"
-      }
+    left <- directory_links(x,by.x,embedx,"Xref__ID","stringdist.x2network")
+    right <- directory_links(y,by.y,embedy,"Yref__ID","stringdist.y2network")
+    paths <- merge(left,right,by="canonical_id",sort=FALSE)
+    if (nrow(paths)) {
+      names(paths)[1L] <- "ID_MATCH"
+      paths$stringdist2network <- RelThresNetwork * pmax(paths$stringdist.x2network,
+                                                        paths$stringdist.y2network)
+      z_Network <- paths
+      paths <- paths[order(paths$stringdist2network,paths$ID_MATCH,na.last=NA), , drop=FALSE]
+      best <- paths[!duplicated(paths[pair_cols]), , drop=FALSE]
+      z <- merge(z,best,by=pair_cols,all=TRUE,sort=FALSE)
+      z$minDist <- pmin(z$stringdist,z$stringdist2network,na.rm=TRUE)
     } else {
-      z_Network <- NULL
-    }
-
-    # bring back distances to 0 (after random jitter to avoid problems with deconflict names for lookup)
-    #if(algorithm == "lookup"){ z_Network$stringdist.x2network <- z_Network$stringdist.y2network <- 0. }
-  }
-
-  print2("Combining with fuzzy matches...")
-  {
-  # Check if z_RawNames has data before operating on it
-  has_raw_matches <- !is.null(z_RawNames) && nrow(z_RawNames) > 0
-  has_network_matches <- !is.null(z_Network) && nrow(z_Network) > 0
-
-  if (has_raw_matches) {
-    z_RawNames$XYref__ID <- paste( z_RawNames$Xref__ID, z_RawNames$Yref__ID, sep="__LINKED__" )
-  }
-
-  if (!has_raw_matches && !has_network_matches) {
-    z <- bind_match_rows(original_x, original_y, integer(), integer(),
-                         data.frame(stringdist=numeric(),minDist=numeric()), shared_key)
-    if (ReturnDecomposition) return(list(z=z,z_RawNames=z_RawNames,z_Network=z_Network))
-    return(z)
-  } else if (!has_network_matches) {
-    z <- as.data.frame( z_RawNames )
-  } else {
-    z_Network$XYref__ID <- paste( z_Network$Xref__ID, z_Network$Yref__ID, sep="__LINKED__" )
-    if (has_raw_matches) {
-      z <- rbind.fill(as.data.frame(z_RawNames), as.data.frame(z_Network))
-    } else {
-      z <- as.data.frame(z_Network)
-    }
-  }
-    
-  print2("Dropping duplicates...")
-  if(is.null(z_Network)){
-    z$minDist <- z$stringdist
-  }
-  if(!is.null(z_Network)){
-    for(dist_col in c("stringdist", "stringdist.y2network", "stringdist.x2network")){
-      if(!dist_col %in% colnames(z)){
-        z[[dist_col]] <- NA_real_
-      }
-    }
-    z$stringdist <- f2n( z$stringdist )
-    z$stringdist.y2network <- RelThresNetwork * f2n( z$stringdist.y2network )
-    z$stringdist.x2network <- RelThresNetwork * f2n( z$stringdist.x2network )
-
-    # x bigger - set maxDist2Network to x
-    z$maxDist2Network <- apply(z[,c("stringdist.y2network","stringdist.x2network")], 1, max)
-
-    # NAs cast to 0, add to get full profile of min distances
-    z$minDist <- na20(z$maxDist2Network) + na20(z$stringdist)
-
-    # take min{  max{network}, string } and save this as the min distance
-    if(nrow(z)>1){
-      minDist_vec <- tapply(z$minDist, z$XYref__ID, min)
-      z$minDist <- minDist_vec[z$XYref__ID];
+      z$stringdist2network <- rep(NA_real_,nrow(z))
     }
   }
 
-  if( nrow(z)>1 ){
-
-    if(T == F){ # checks
-      View(z[order(f2n(z_RawNames$stringdist)),c(by.x,by.y,"stringdist")])
-      View(z_Network[order(f2n(z_Network$stringdist.x2network)),c(by.x,by.y,"stringdist.x2network","stringdist.y2network")])
-      View(z[order(f2n(z$minDist)),c(by.x,by.y,"stringdist.x2network","stringdist.y2network","maxDist2Network","stringdist","minDist")])
-      View(z[order(f2n(z$minDist)),c(by.x,by.y,"minDist")])
-      View(z[!duplicated(z$XYref__ID),][order(z[!duplicated(z$XYref__ID),]$minDist),c(by.x,by.y,"minDist")])
+  render <- function(pairs) {
+    if (is.null(pairs)) return(NULL)
+    ix <- pairs$Xref__ID
+    iy <- pairs$Yref__ID
+    fields <- c("stringdist","stringdist2network","minDist")
+    if (ReturnDiagnostics || ReturnDecomposition)
+      fields <- c(fields,"ID_MATCH","stringdist.x2network","stringdist.y2network")
+    scores <- pairs[intersect(fields,names(pairs))]
+    if (ReturnDiagnostics) {
+      scores$UniversalMatchCol <- x[[by.x]][ix]
+      scores$XYref__ID <- if (length(ix)) paste(ix,iy,sep="__LINKED__") else character()
     }
-
-    # drop duplicates now that minDist is established
-    z <- z[!duplicated(z$XYref__ID),]
-    if(!ReturnDecomposition){ suppressWarnings( rm(z_RawNames, z_Network) ) }
+    bind_match_rows(original_x,original_y,ix,iy,scores,shared_key)
   }
-
-  }
-  ix <- as.integer(z$Xref__ID)
-  iy <- as.integer(z$Yref__ID)
-  fields <- intersect(c("stringdist","minDist","stringdist2network",
-                        "stringdist.x2network","stringdist.y2network"),names(z))
-  scores <- z[fields]
-  scores[] <- lapply(scores, as.numeric)
-  if (ReturnDiagnostics) {
-    scores$UniversalMatchCol <- x[[by.x]][ix]
-    scores$XYref__ID <- z$XYref__ID
-  }
-  z <- bind_match_rows(original_x,original_y,ix,iy,scores,shared_key)
   print2("Returning matched dataset!")
-  if(ReturnDecomposition == T){ z <- list("z" = z,
-                                          "z_RawNames" = z_RawNames,
-                                          "z_Network" = z_Network) }
-  gc(); return(  z )
+  if (ReturnDecomposition)
+    return(list(z=render(z), z_RawNames=render(z_RawNames), z_Network=render(z_Network)))
+  render(z)
 }

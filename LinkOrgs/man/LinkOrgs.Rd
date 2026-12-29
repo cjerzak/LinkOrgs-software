@@ -161,6 +161,9 @@ All distinct alias-community links participate. For each shared community,
 combine the closest admitted distance on each side by taking the larger
 distance and multiplying it by \code{RelThresNetwork}. The smallest available
 score across communities and the direct match is returned as \code{minDist}.
+The columns \code{stringdist} and \code{stringdist2network} give the direct and
+weighted network distances. An unavailable score is \code{NA}. With diagnostics,
+the two component distances for the selected community are unweighted.
 
 To use combined machine learning and network methods, set \code{algorithm} to
 \code{"bipartite"} or \code{"markov"}, and \code{DistanceMeasure} to \code{"ml"}.

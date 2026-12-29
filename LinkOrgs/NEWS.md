@@ -44,3 +44,6 @@
   appears with a `.y` suffix. The original left-hand column keeps its name.
 * F6. Preserve source columns and types, including dotted names. Disambiguate
   overlapping non-key columns and collisions with score names using suffixes.
+* F21. Score each real network path before combining the results. Equal,
+  positive directory distances no longer become a perfect match. Retain
+  both the direct and best weighted network scores for the row pair.

@@ -42,3 +42,33 @@ test_that("F18: an explicit network cutoff disables implicit directory calibrati
                 algorithm="markov",MaxDist=0,MaxDist_network=0,ReturnProgress=FALSE,nCores=1L)
   expect_equal(nrow(z),0L)
 })
+
+test_that("network score uses actual evidence for equal, positive link distances", {
+  cache <- tiny_directory(c("north aaa","south aaa"),c("A","A"))
+  on.exit(unlink(cache,recursive=TRUE),add=TRUE)
+  z <- network_link(data.frame(a="north aab"),data.frame(b="south aab"),
+                    cache,MaxDist=0,MaxDist_network=.4)
+  d <- stringdist::stringdist("north aaa","north aab",method="jaccard",q=2)
+  expect_gt(d,0)
+  expect_equal(nrow(z),1L)
+  expect_equal(z$minDist,1.5*d)
+})
+
+test_that("F21: take the best community for each row pair and retain the direct score", {
+  cache <- tiny_directory(c("north","southx","nortxy","soutxy"),c("A","A","B","B"))
+  on.exit(unlink(cache,recursive=TRUE),add=TRUE)
+  x <- data.frame(a=c("north","north"),year=2001:2002)
+  y <- data.frame(b=c("south","south"),source=1:2)
+  for (r in c(0,1.5,3)) {
+    result <- network_link(x,y,cache,MaxDist=2,MaxDist_network=2,
+                           DistanceMeasure="osa",RelThresNetwork=r,ReturnDecomposition=TRUE)
+    expect_equal(nrow(result$z),4L)
+    expect_equal(nrow(result$z_Network),8L)
+    expect_equal(result$z$stringdist,rep(2,4))
+    expect_equal(result$z$stringdist2network,rep(r,4))
+    expect_equal(result$z$minDist,rep(min(2,r),4))
+    expect_equal(length(unique(paste(result$z$year,result$z$source))),4L)
+  }
+  expect_error(network_link(x,y,cache,MaxDist=2,MaxDist_network=2,RelThresNetwork=-1),
+               "nonnegative")
+})
