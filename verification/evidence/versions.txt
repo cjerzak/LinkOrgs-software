@@ -22,6 +22,7 @@ stringdist 0.9.17
 testthat 3.3.2
 jsonlite 2.0.0
 stringi 1.8.7
+R.utils 2.13.0
 parallel 4.6.0
 stats 4.6.0
 roxygen2 8.0.0

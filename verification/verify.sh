@@ -4,6 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 base=7e33acddbc1ed84f1bcfd7bb54f1592f5a2dca17
+candidate=ef232a639cc1755827dbf9b1daf633a618b0637b
+workspace=$base
 export LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-4}" ELAN_TOOLCHAIN
 ELAN_TOOLCHAIN=$(cat lean-toolchain)
 export JAX_PLATFORMS=cpu JAX_ENABLE_COMPILATION_CACHE=false JAX_ENABLE_X64=false
@@ -23,24 +25,39 @@ case "${1:-}" in
   *) echo 'Usage: ./verify.sh [--skill]' >&2; exit 2 ;;
 esac
 
+# Run only on the pinned package. Reject tracked and untracked package drift.
+git -C .. diff --exit-code --stat "$workspace" -- LinkOrgs README.md
+git -C .. ls-files --others --exclude-standard -- LinkOrgs README.md > "$work/extra"
+if [[ -s "$work/extra" ]]; then
+  echo 'Untracked package inputs:' >&2
+  cat "$work/extra" >&2
+  exit 1
+fi
+
 echo "Checking the Lean toolchain and dependencies"
 lean --version | grep -F 'version 4.37.1,'
 lake build LinkOrgsV
 test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+lake env lean -DautoImplicit=false -DwarningAsError=true Audit.lean
+LEAN_NUM_THREADS=2 lake env leanchecker -v LinkOrgsV 2>&1 | tee "$work/replay.log"
 for f in LinkOrgsV.lean LinkOrgsV/*.lean; do
   mod="${f%.lean}"
   grep -Fxq "import all ${mod//\//.}" Audit.lean || {
     echo "Missing audit import for $f" >&2; exit 1
   }
+  grep -Fxq "replaying ${mod//\//.}" "$work/replay.log" || {
+    echo "Missing kernel replay for $f" >&2; exit 1
+  }
 done
-lake env lean -DautoImplicit=false -DwarningAsError=true Audit.lean
-LEAN_NUM_THREADS=2 lake env leanchecker -v LinkOrgsV
 
 run_package() {
   local rev="$1" label="$2" root="$work/$2"
   echo "Checking $label package $rev"
   export R_LIBS="$root/library"
   mkdir -p "$R_LIBS"
+  git -C .. ls-tree --name-only -r "$rev" LinkOrgs README.md > "$root/files"
+  cut -c67- "evidence/$label.sha256" > "$root/manifest"
+  diff -u "$root/manifest" "$root/files"
   git -C .. archive "$rev" LinkOrgs README.md | tar -xf - -C "$root"
   (cd "$root" && shasum -a 256 -c "$OLDPWD/evidence/$label.sha256" > "$root/source.log")
   R CMD INSTALL -l "$R_LIBS" "$root/LinkOrgs" >"$root/install.log" 2>&1 ||
@@ -63,3 +80,16 @@ Rscript --vanilla bridge/quantiles.R "$work"
 Rscript --vanilla bridge/differential.R "$work"
 "$PYTHON" bridge/mutations.py "$work"
 echo "All baseline checks, the axiom audit and kernel replay passed."
+
+# Test the reviewed package in its own private library, independently of
+# the historical proof and observation capture.
+run_package "$candidate" fixes
+Rscript --vanilla bridge/corrected.R "$work/calibration.tsv"
+diff -u evidence/calibration.tsv "$work/calibration.tsv"
+Rscript --vanilla bridge/embedding.R
+Rscript --vanilla bridge/quantiles.R "$work"
+Rscript --vanilla bridge/exhaustive.R
+Rscript --vanilla bridge/network.R "$work"
+Rscript --vanilla bridge/directory.R "$work/directory.tsv"
+diff -u evidence/directory.tsv "$work/directory.tsv"
+echo "All candidate package checks passed."
