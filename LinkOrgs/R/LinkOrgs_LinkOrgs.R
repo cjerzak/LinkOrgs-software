@@ -170,9 +170,10 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
   DistanceMeasure <- tolower( as.character( DistanceMeasure ) )
   if(algorithm == "ml"){ DistanceMeasure <- "ml" }
   if(algorithm == "transfer"){ DistanceMeasure <- "transfer" }
-  old_quiet <- getOption("LinkOrgs.quiet", FALSE)
-  options(LinkOrgs.quiet = !isTRUE(ReturnProgress))
-  on.exit(options(LinkOrgs.quiet = old_quiet), add = TRUE)
+  # Long downloads can require a longer timeout. Scope both options to this call.
+  saved <- options(LinkOrgs.quiet = !isTRUE(ReturnProgress),
+                   timeout = max(60*20, getOption("timeout")))
+  on.exit(options(saved), add=TRUE)
 
   # Allow users to pass only `by`
   if (!is.null(by)) {
@@ -217,9 +218,6 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
       nCores <- min(nCores, 2L)
     }
   }
-
-  # change timeout for long download of large-scale data objects
-  options(timeout = max(60*20, getOption("timeout")))
 
   if (xor(is.null(embedx),is.null(embedy)))
     stop("Supply embedx and embedy together")

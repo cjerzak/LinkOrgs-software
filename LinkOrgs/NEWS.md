@@ -55,3 +55,5 @@
   the same order for threshold calibration and matching.
 * F23. Assessment recognizes matching columns with join suffixes when
   either original name is absent, including output from both fuzzy wrappers.
+* F24. Restore the caller's download timeout and progress settings on exit,
+  including when matching fails.
