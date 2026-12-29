@@ -19,3 +19,6 @@
   A loose threshold can produce a large cross product.
 * F4. Document the geometric calibration target for unequal table sizes.
   The formula is unchanged.
+* F18. An explicit `MaxDist` or `MaxDist_network` disables the matching
+  calibration default. If both controls are explicitly supplied, a non-NULL
+  calibration target still wins.

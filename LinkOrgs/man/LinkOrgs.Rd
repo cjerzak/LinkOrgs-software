@@ -81,10 +81,13 @@ Default is \code{TRUE}.}
 Default is \code{TRUE}.}
 
 \item{MaxDist}{Numeric; maximum allowed distance between two matched strings.
-If \code{AveMatchNumberPerAlias} is specified, it takes priority over this parameter.}
+Supplying a cutoff disables automatic calibration unless a non-NULL
+\code{AveMatchNumberPerAlias} is also explicitly supplied.}
 
 \item{MaxDist_network}{Numeric; maximum allowed distance for network-based matching
-when using \code{algorithm = "bipartite"} or \code{"markov"}.}
+when using \code{algorithm = "bipartite"} or \code{"markov"}. Supplying this cutoff
+disables automatic network calibration unless a non-NULL
+\code{AveMatchNumberPerAlias_network} is also explicitly supplied.}
 
 \item{AveMatchNumberPerAlias}{Target count multiplier \code{A}. The approximate
 total is \code{A * sqrt(nrow(x) * nrow(y))}, using the geometric mean of the

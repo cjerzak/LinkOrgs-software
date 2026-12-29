@@ -29,3 +29,16 @@ test_that("F13: every alias-community link survives regardless of directory orde
     expect_equal(z$minDist,0)
   }
 })
+
+test_that("F18: an explicit network cutoff disables implicit directory calibration", {
+  cache <- tiny_directory(c("apex holdings","summit"),c("A","A"))
+  old <- Sys.getenv("LINKORGS_CACHE_DIR",unset=NA_character_)
+  on.exit({
+    unlink(cache,recursive=TRUE)
+    if (is.na(old)) Sys.unsetenv("LINKORGS_CACHE_DIR") else Sys.setenv(LINKORGS_CACHE_DIR=old)
+  })
+  Sys.setenv(LINKORGS_CACHE_DIR=cache)
+  z <- LinkOrgs(data.frame(a="apex"), data.frame(b="summit"), by.x="a",by.y="b",
+                algorithm="markov",MaxDist=0,MaxDist_network=0,ReturnProgress=FALSE,nCores=1L)
+  expect_equal(nrow(z),0L)
+})

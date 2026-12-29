@@ -35,9 +35,12 @@
 #' @param RemovePunctuation Logical; if `TRUE`, removes punctuation from names.
 #'   Default is `TRUE`.
 #' @param MaxDist Numeric; maximum allowed distance between two matched strings.
-#'   If `AveMatchNumberPerAlias` is specified, it takes priority over this parameter.
+#'   Supplying a cutoff disables automatic calibration unless a non-NULL
+#'   `AveMatchNumberPerAlias` is also explicitly supplied.
 #' @param MaxDist_network Numeric; maximum allowed distance for network-based matching
-#'   when using `algorithm = "bipartite"` or `"markov"`.
+#'   when using `algorithm = "bipartite"` or `"markov"`. Supplying this cutoff
+#'   disables automatic network calibration unless a non-NULL
+#'   `AveMatchNumberPerAlias_network` is also explicitly supplied.
 #' @param AveMatchNumberPerAlias Target count multiplier `A`. The approximate
 #'   total is `A * sqrt(nrow(x) * nrow(y))`, using the geometric mean of the
 #'   two row counts. This targets `A` per row on average only for equal sizes.
@@ -141,6 +144,12 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
                     python_executable = NULL, 
                     nCores = NULL, 
                     deezyLoc = NULL){
+  # An explicit cutoff disables only the corresponding implicit default.
+  # Callers who pass both controls explicitly retain the documented priority.
+  if (!is.null(MaxDist) && missing(AveMatchNumberPerAlias)) AveMatchNumberPerAlias <- NULL
+  if (!is.null(MaxDist_network) && missing(AveMatchNumberPerAlias_network))
+    AveMatchNumberPerAlias_network <- NULL
+
   # Packages loaded via NAMESPACE imports
   algorithm <- tolower( as.character( algorithm ) )
   DistanceMeasure <- tolower( as.character( DistanceMeasure ) )
