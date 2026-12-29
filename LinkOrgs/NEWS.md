@@ -9,3 +9,4 @@
 * F15. Treat worker counts as upper bounds and divide rows into balanced
   nonempty blocks. Small tables can be matched on large machines.
 * F11. Index every full character window, including those after position 100.
+* F8. Removing the one-sided 5% cutoff makes candidate selection symmetric.

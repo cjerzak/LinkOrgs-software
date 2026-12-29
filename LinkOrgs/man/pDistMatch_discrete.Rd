@@ -73,7 +73,7 @@ indexing for efficient candidate filtering and parallel processing for speed.
 This function uses a two-stage approach for efficient matching:
 \enumerate{
 \item \strong{Trigram indexing}: Builds an index of character trigrams for each name,
-then filters candidate pairs to those sharing at least 5\% of trigrams.
+then filters candidate pairs to those sharing a trigram.
 \item \strong{Distance computation}: Computes exact string distances only for filtered
 candidates, returning pairs with distances at or below \code{MaxDist}.
 }

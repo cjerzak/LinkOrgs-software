@@ -36,7 +36,7 @@
 #' @details This function uses a two-stage approach for efficient matching:
 #'
 #' 1. **Trigram indexing**: Builds an index of character trigrams for each name,
-#'    then filters candidate pairs to those sharing at least 5% of trigrams.
+#'    then filters candidate pairs to those sharing a trigram.
 #'
 #' 2. **Distance computation**: Computes exact string distances only for filtered
 #'    candidates, returning pairs with distances at or below `MaxDist`.
@@ -138,13 +138,10 @@ pDistMatch_discrete <- function(x, y, by = NULL, by.x = NULL, by.y = NULL, embed
       for(ix in split_list_x[[outer_ix]]){
         counter_ <- counter_ + 1
 
-        # get the trigrams of the name, x[ix,][[by.x]]
-        # find the set of entries in directory_LinkIt_red that have x% in common trigram
-        MinNumSharedTriGrams <- ceiling( length(
-                 my_entry_trigrams <- x_tri_index[the.row==ix, trigram] )*0.05 )
-        LT_entries <- table( y_tri_index[trigram %fin% my_entry_trigrams, the.row] )
-        if( length(LT_entries) > 0 ){
-          LT_entries <- f2n(names(LT_entries[LT_entries >= MinNumSharedTriGrams]))
+        # Sharing a trigram is symmetric, unlike a fraction measured on x.
+        my_entry_trigrams <- x_tri_index[the.row == ix, trigram]
+        LT_entries <- sort(unique(y_tri_index[trigram %fin% my_entry_trigrams, the.row]))
+        if(length(LT_entries) > 0){
           dist_vec_red <- stringdist(x[ix,][[by.x]], # match my entry
                                      y[LT_entries,][[by.y]],
                                      method = DistanceMeasure, q = qgram)
