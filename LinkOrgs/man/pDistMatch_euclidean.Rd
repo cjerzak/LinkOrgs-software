@@ -52,7 +52,7 @@ embedding vectors. For efficiency:
 \item Automatically swaps \code{embedx} and \code{embedy} if \code{embedy} has fewer rows for
 better vectorization.
 \item Uses JAX for GPU acceleration when available (detected automatically).
-\item Rounds embeddings to reduce precision overhead when embedding precision differs.
+\item Preserves the input coordinates without rounding one table to the other.
 }
 
 The function is typically called by \code{\link[=pFuzzyMatch_euclidean]{pFuzzyMatch_euclidean()}} rather than

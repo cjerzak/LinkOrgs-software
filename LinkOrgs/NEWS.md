@@ -22,3 +22,5 @@
 * F18. An explicit `MaxDist` or `MaxDist_network` disables the matching
   calibration default. If both controls are explicitly supplied, a non-NULL
   calibration target still wins.
+* F9. Embeddings retain their original coordinates when the two inputs
+  have different decimal precision.

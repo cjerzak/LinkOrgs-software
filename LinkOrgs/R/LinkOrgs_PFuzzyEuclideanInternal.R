@@ -32,7 +32,7 @@
 #' - Automatically swaps `embedx` and `embedy` if `embedy` has fewer rows for
 #'   better vectorization.
 #' - Uses JAX for GPU acceleration when available (detected automatically).
-#' - Rounds embeddings to reduce precision overhead when embedding precision differs.
+#' - Preserves the input coordinates without rounding one table to the other.
 #'
 #' The function is typically called by [pFuzzyMatch_euclidean()] rather than
 #' directly by users.
@@ -51,7 +51,6 @@
 #'
 #' @seealso [pFuzzyMatch_euclidean()] for the higher-level wrapper that returns
 #'   merged data, [pDistMatch_discrete()] for string-distance-based matching.
-#' @importFrom stats median
 #' @importFrom plyr rbind.fill
 #' @import doParallel
 #' @import data.table
@@ -79,36 +78,6 @@ pDistMatch_euclidean <- function(embedx, embedy, MaxDist = NULL, embedDistMetric
   # cast to matrix
   print2("Casting to matrix", quiet = !isTRUE(ReturnProgress))
   embedx <- as.matrix(embedx); embedy <- t(as.matrix(embedy))
-
-  # parallelized dist calc
-  # library(foreach);cl <- doParallel::registerDoParallel(ncl<- max(c(1L,(parallel::detectCores() - 2L))));
-  # print(  sort( sapply(ls(),function(x){object.size(get(x))}))  )
-
-  # perform the op
-  NoExport <- c(ls(), ls(parent.env(environment())), ls(globalenv()))
-  NoExport <- NoExport[!NoExport %in% (Export <- c("embedx", "embedy", "MaxDist","ncl","ReturnProgress"))]
-
-  CountDecimalPlaces <- function(xx) {
-    xx <- sapply(c(xx), function(x){
-    # Convert the number to a string
-    str_num <- as.character(x)
-
-    # Find the position of the decimal point
-    decimal_pos <- regexpr("\\.", str_num)
-
-    # Calculate the number of characters after the decimal point
-    # If there is no decimal point, return 0
-    if (decimal_pos < 0) { return(0) } else { return(nchar(substr(str_num, decimal_pos + 1, nchar(str_num)))) }
-    })
-    return( median(xx) )
-  }
-
-  UseDigits <- c(median(CountDecimalPlaces(embedx[1:min(c(10,nrow(embedx))), 1:min(c(10,ncol(embedx))), drop = FALSE])),
-                  median(CountDecimalPlaces(embedy[1:min(c(10,nrow(embedy))), 1:min(c(10,ncol(embedy))), drop = FALSE])))
-  if(is.null(embedDistMetric) && all(is.finite(UseDigits))){
-    if(which.min(UseDigits) == 1){ embedy <- round(embedy, min(UseDigits)) }
-    if(which.min(UseDigits) == 2){ embedx <- round(embedx, min(UseDigits)) }
-  }
 
   print2(sprintf("Starting parallel Euclidean distance calculations with dim(x) = [%s, %s] and dim(y) = [%s, %s]...",
                 dim(embedx)[1], dim(embedx)[2], dim(embedy)[2], dim(embedy)[1]),
