@@ -65,9 +65,8 @@ Performs fuzzy matching between two data frames using string distance measures
 that returns the merged data frame with matched records.
 }
 \details{
-This function uses trigram indexing to efficiently filter candidate matches
-before computing exact string distances. This approach significantly speeds up
-matching for large datasets.
+Candidate indexing is used only when shared q-grams are
+required for a match. See \code{\link[=pDistMatch_discrete]{pDistMatch_discrete()}} for details.
 }
 \examples{
 # Create synthetic data

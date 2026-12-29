@@ -12,3 +12,8 @@
 * F8. Removing the one-sided 5% cutoff makes candidate selection symmetric.
 * F3. Calibrate on every finite pair in the sampled cross product. The
   old candidate filter systematically lowered the estimated threshold.
+* F2. The discrete matcher now returns all pairs within the inclusive
+  threshold. Jaccard uses the requested q-grams. Short names, edit
+  distances, and thresholds at or above one are compared directly.
+  Two empty q-gram sets have distance zero. Missing names do not match.
+  A loose threshold can produce a large cross product.

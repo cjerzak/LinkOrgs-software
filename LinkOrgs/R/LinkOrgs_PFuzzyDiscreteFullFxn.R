@@ -30,9 +30,8 @@
 #'   both data frames (suffixed with `.x` and `.y` respectively) and a `stringdist`
 #'   column indicating the distance between each matched pair.
 #'
-#' @details This function uses trigram indexing to efficiently filter candidate matches
-#'   before computing exact string distances. This approach significantly speeds up
-#'   matching for large datasets.
+#' @details Candidate indexing is used only when shared q-grams are
+#' required for a match. See [pDistMatch_discrete()] for details.
 #'
 #' @examples
 #' # Create synthetic data

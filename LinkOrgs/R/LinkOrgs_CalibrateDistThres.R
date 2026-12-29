@@ -64,6 +64,8 @@ GetCalibratedDistThres <- function(x = NULL, y = NULL,
   }
 
   if(mode == "discrete"){
+    DistanceMeasure <- tolower(DistanceMeasure)
+    if (DistanceMeasure == "jaccard") validate_q(qgram)
     # Calibration needs the entire sample distribution, including pairs
     # that candidate pruning would exclude at a small matching threshold.
     a <- as.character(x[[by.x]][cal_x_indices])
