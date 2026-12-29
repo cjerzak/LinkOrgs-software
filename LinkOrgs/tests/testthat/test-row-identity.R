@@ -19,3 +19,27 @@ test_that("F7: keep both original keys with a shared column name", {
   counts <- AssessMatchPerformance(left,right,hit,hit,by="org")
   expect_equal(counts[["TruePositives"]],1)
 })
+test_that("F6: dotted names and conflicting columns retain their identities and types", {
+  x <- data.frame(a=c("apple","orange"),fiscal.year=2001:2002,tax.xid=c(1,2),
+                  rev=c(1,NA_real_),class.x=as.Date(c("2001-01-01","2002-01-01")))
+  y <- data.frame(b=c("apple","orange"),rev=c(1,9),class.y=factor(c("a","b")))
+  z <- LinkOrgs(x,y,by.x="a",by.y="b",algorithm="fuzzy",MaxDist=0,nCores=1,ReturnProgress=FALSE)
+  expect_identical(z$fiscal.year,x$fiscal.year)
+  expect_identical(z$tax.xid,x$tax.xid)
+  expect_identical(z$rev.x,x$rev)
+  expect_identical(z$rev.y,y$rev)
+  expect_identical(z$class.x,x$class.x)
+  expect_identical(z$class.y,y$class.y)
+})
+
+test_that("F6: distance-like inputs survive, with diagnostics disambiguated", {
+  x <- data.frame(a="apple",stringdist="from source",minDist=2L)
+  y <- data.frame(b="apple",minDist=3L)
+  z <- LinkOrgs(x,y,by.x="a",by.y="b",algorithm="fuzzy",MaxDist=0,nCores=1,ReturnProgress=FALSE)
+  expect_identical(z$stringdist.x,"from source")
+  expect_identical(z$minDist.x,2L)
+  expect_identical(z$minDist.y,3L)
+  expect_equal(z$stringdist,0)
+  expect_equal(z$minDist,0)
+  expect_false(anyDuplicated(names(z))>0L)
+})

@@ -145,6 +145,8 @@ Each matching pair of input rows is returned once. Repeated names
 retain all associated records, including repeated years in panel data.
 When the keys share a name, the left key keeps its name and the right
 key receives a \code{.y} suffix. Both original values are retained.
+Other overlapping columns and input columns that collide with scores
+receive \code{.x} and \code{.y} suffixes, with numeric suffixes as needed.
 
 \code{LinkOrgs} automatically processes the name text for each dataset
 (specified by \code{by} or \code{by.x} and \code{by.y}). Text preprocessing includes:

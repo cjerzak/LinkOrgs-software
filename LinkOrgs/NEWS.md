@@ -42,3 +42,5 @@
   one-column inputs, including zero-row results.
 * F7. When both inputs use the same matching column, the right-hand name
   appears with a `.y` suffix. The original left-hand column keeps its name.
+* F6. Preserve source columns and types, including dotted names. Disambiguate
+  overlapping non-key columns and collisions with score names using suffixes.

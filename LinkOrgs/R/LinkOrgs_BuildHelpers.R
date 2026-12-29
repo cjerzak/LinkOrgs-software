@@ -277,3 +277,27 @@ preprocess_aliases <- function(keys, lower, punctuation, spaces) {
   if (spaces) keys <- stringr::str_replace_all(keys, "\\s+", " ")
   keys
 }
+
+# Bind by the original integer row positions. Determine suffixes from the
+# input schemas, never from equality of the particular matched values.
+bind_match_rows <- function(x, y, ix, iy, scores, shared_key = NULL) {
+  left <- as.data.frame(x)[ix, , drop=FALSE]
+  right <- as.data.frame(y)[iy, , drop=FALSE]
+  ln <- names(left)
+  rn <- names(right)
+  shared <- intersect(ln,rn)
+  left_conflict <- ln %in% c(setdiff(shared,shared_key),names(scores))
+  right_conflict <- rn %in% c(shared,names(scores))
+  ln[left_conflict] <- paste0(ln[left_conflict], ".x")
+  rn[right_conflict] <- paste0(rn[right_conflict], ".y")
+  # Reserve the score names and the shared right key first, even when a
+  # source already contains a literal suffix or diagnostic column.
+  proposed <- c(ln,rn)
+  priority <- c(rep(FALSE,length(ln)), names(right) %in% shared_key)
+  idx <- order(!priority,c(left_conflict,right_conflict))
+  unique_names <- make.unique(c(names(scores),proposed[idx]))
+  proposed[idx] <- unique_names[ncol(scores)+seq_along(proposed)]
+  names(left) <- proposed[seq_along(ln)]
+  names(right) <- proposed[length(ln)+seq_along(rn)]
+  data.frame(left,right,scores,check.names=FALSE,row.names=NULL)
+}

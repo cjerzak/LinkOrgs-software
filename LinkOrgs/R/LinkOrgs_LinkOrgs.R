@@ -80,6 +80,8 @@
 #'   retain all associated records, including repeated years in panel data.
 #'   When the keys share a name, the left key keeps its name and the right
 #'   key receives a `.y` suffix. Both original values are retained.
+#'   Other overlapping columns and input columns that collide with scores
+#'   receive `.x` and `.y` suffixes, with numeric suffixes as needed.
 #'
 #' `LinkOrgs` automatically processes the name text for each dataset
 #'   (specified by `by` or `by.x` and `by.y`). Text preprocessing includes:
@@ -529,26 +531,16 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
   # check object sizes
   # print(  sort( sapply(ls(),function(x){object.size(get(x))}))  )
 
-  # save original names for later merging
-  by_x_orig <- x[[by.x]]; by_y_orig <- y[[by.y]]
-  output_y <- if (identical(by.x,by.y)) paste0(by.y, ".y") else by.y
-
-  # A match identifies a pair of input rows. Equal names need distinct IDs.
-  if(!is.null(by)){ by.x <- by.y <- by }
-
-  x <- data.frame(Xref__ID = as.character(seq_len(nrow(x))),
-                  x,
-                  check.names = FALSE)
-  y <- data.frame(Yref__ID = as.character(seq_len(nrow(y))),
-                  y,
-                  check.names = FALSE)
-  names(by_x_orig) <- x$Xref__ID;names(by_y_orig) <- y$Yref__ID
-  x$UniversalMatchCol <- rep(NA_character_, nrow(x))
-  y$UniversalMatchCol <- rep(NA_character_, nrow(y))
-  colnames_x_orig <- colnames(x); colnames_y_orig <- colnames(y)
+  # Keep arbitrary user columns out of internal matching and joins.
+  original_x <- as.data.frame(x)
+  original_y <- as.data.frame(y)
+  shared_key <- if (identical(by.x,by.y)) by.x else NULL
+  x <- data.table(Xref__ID=seq_len(nrow(x)),KeyX__=x[[by.x]])
+  y <- data.table(Yref__ID=seq_len(nrow(y)),KeyY__=y[[by.y]])
+  by.x <- "KeyX__"
+  by.y <- "KeyY__"
 
   print2("Pre-processing strings...")
-  x <- as.data.table(x); y <- as.data.table(y)
   clean <- function(keys) {
     preprocess_aliases(keys, ToLower, RemovePunctuation, NormalizeSpaces)
   }
@@ -569,9 +561,6 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
     }
     directory_red <- directory[keepAliases, c("alias_name", "canonical_id")]
   }
-
-  #specify ID_match for the exact/fuzzy matching
-  x$UniversalMatchCol <- as.character(x[[by.x]]); y$UniversalMatchCol <- as.character(y[[by.y]])
 
   print2("Searching for matches in the raw name space...")
   z_RawNames <- as.data.frame( pFuzzyMatchFxn_touse(
@@ -672,19 +661,9 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
   }
 
   if (!has_raw_matches && !has_network_matches) {
-    # No matches found from either method - return empty data frame
-    print2("Warning: No matches found")
-    empty_cols <- c(setdiff(colnames_x_orig, c("Xref__ID", "UniversalMatchCol")),
-                    setdiff(colnames_y_orig, c("Yref__ID", "UniversalMatchCol")), output_y,
-                    "stringdist",
-                    "minDist")
-    z <- LinkOrgsEmptyDataFrame(empty_cols)
-    if(ReturnDecomposition == T){
-      return(list("z" = z,
-                  "z_RawNames" = z_RawNames,
-                  "z_Network" = z_Network))
-    }
-    print2("Returning matched dataset!")
+    z <- bind_match_rows(original_x, original_y, integer(), integer(),
+                         data.frame(stringdist=numeric(),minDist=numeric()), shared_key)
+    if (ReturnDecomposition) return(list(z=z,z_RawNames=z_RawNames,z_Network=z_Network))
     return(z)
   } else if (!has_network_matches) {
     z <- as.data.frame( z_RawNames )
@@ -739,32 +718,18 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
     if(!ReturnDecomposition){ suppressWarnings( rm(z_RawNames, z_Network) ) }
   }
 
-  print2("Checking for redundant name matches...")
-  z <- DeconflictNames(z)
-
-  #undo modifications to names for processing
-  z[[output_y]] <- by_y_orig[z$Yref__ID]
-  z[[by.x]] <- by_x_orig[z$Xref__ID]
-  z <- z[, !colnames(z) %fin% c("ID_MATCH.x", "ID_MATCH.y",
-                                'Yref__ID', 'Xref__ID')]
-  if(!(algorithm %in% c("markov", "bipartite"))){
-    z <- z[,!colnames(z) %in% c("stringdist2network",
-                                "stringdist.y2network", "stringdist.x2network")]
   }
-  for(dist_col in grep("^(stringdist|minDist|maxDist)", colnames(z), value = TRUE)){
-    z[[dist_col]] <- f2n(z[[dist_col]])
+  ix <- as.integer(z$Xref__ID)
+  iy <- as.integer(z$Yref__ID)
+  fields <- intersect(c("stringdist","minDist","stringdist2network",
+                        "stringdist.x2network","stringdist.y2network"),names(z))
+  scores <- z[fields]
+  scores[] <- lapply(scores, as.numeric)
+  if (ReturnDiagnostics) {
+    scores$UniversalMatchCol <- x[[by.x]][ix]
+    scores$XYref__ID <- z$XYref__ID
   }
-  }
-
-  if( ReturnDiagnostics == F ){
-    z <- z[, colnames(z)[colnames(z) %fin% c(colnames(x), colnames(y), output_y,
-                                             grep(colnames(z), pattern = "stringdist", value = T), "minDist")]]
-    z <- z[, !colnames(z) %fin% "UniversalMatchCol"]
-  }
-
-  # if(any(is.na( z[[by.x]] ))){browser()}; if(any(is.na( z[[by.y]] ))){browser()}
-
-  if (by.x == by.y) z <- z[, c(by.x, output_y, setdiff(names(z), c(by.x,output_y))), drop=FALSE]
+  z <- bind_match_rows(original_x,original_y,ix,iy,scores,shared_key)
   print2("Returning matched dataset!")
   if(ReturnDecomposition == T){ z <- list("z" = z,
                                           "z_RawNames" = z_RawNames,

@@ -48,7 +48,7 @@ matching helpers. Default is \code{TRUE}.}
 }
 \value{
 A data frame containing matched records from \code{x} and \code{y}, with columns from
-both data frames, including one-column inputs (suffixed with \code{.x} and \code{.y} respectively) and a \code{stringdist}
+both data frames, including one-column inputs (overlaps receive \code{.x} and \code{.y}) and a \code{stringdist}
 column indicating the normalized Euclidean distance between each matched pair's embeddings.
 }
 \description{
