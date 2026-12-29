@@ -35,7 +35,7 @@ test_that("GetCalibratedDistThres with pDistMatch_euclidean returns expected mat
   expect_lte(nrow(joined_xy_exact), expected_matches * 1.5)
 })
 
-test_that("pDistMatch_euclidean distances match base R dist() calculation", {
+test_that("pDistMatch_euclidean distances match base R dist() divided by sqrt(d)", {
   set.seed(123)
   n_dim <- 10
   n_rows <- 5
@@ -56,7 +56,7 @@ test_that("pDistMatch_euclidean distances match base R dist() calculation", {
     x_idx <- result$ix[i]
     y_idx <- result$iy[i]
     pkg_dist <- result$stringdist[i]
-    expected_dist <- expected_dist_matrix[x_idx, y_idx]
+    expected_dist <- expected_dist_matrix[x_idx, y_idx] / sqrt(n_dim)
     expect_lt(abs(pkg_dist - expected_dist), 1e-6)
   }
 })

@@ -12,8 +12,8 @@
 #'   respectively. Rows correspond to observations and columns to embedding dimensions.
 #'   These are typically produced by the ML backend (see [LinkOrgs()] with `algorithm = "ml"`).
 #' @param embedDistMetric Optional custom distance metric function for computing distances
-#'   between embeddings. If `NULL`, Euclidean distance is used.
-#' @param MaxDist Numeric; maximum allowed Euclidean distance between matched embeddings.
+#'   between embeddings. If `NULL`, normalized Euclidean distance is used.
+#' @param MaxDist Numeric; maximum allowed normalized Euclidean distance between matched embeddings.
 #'   Pairs with distances greater than this threshold are excluded. If
 #'   `AveMatchNumberPerAlias` is specified, it takes priority.
 #' @param AveMatchNumberPerAlias Target count multiplier `A`. The approximate
@@ -26,9 +26,13 @@
 #'
 #' @return A data frame containing matched records from `x` and `y`, with columns from
 #'   both data frames (suffixed with `.x` and `.y` respectively) and a `stringdist`
-#'   column indicating the Euclidean distance between each matched pair's embeddings.
+#'   column indicating the normalized Euclidean distance between each matched pair's embeddings.
 #'
-#' @details This function is typically used internally by [LinkOrgs()] when
+#' @details The default metric is the root mean squared coordinate difference.
+#'   Divide a threshold in ordinary Euclidean units by the square root of the
+#'   embedding dimension. Custom distance functions retain their own units.
+#'
+#' This function is typically used internally by [LinkOrgs()] when
 #'   `algorithm = "ml"` or `DistanceMeasure = "ml"`. It computes Euclidean distances
 #'   between embedding vectors rather than string distances.
 #'

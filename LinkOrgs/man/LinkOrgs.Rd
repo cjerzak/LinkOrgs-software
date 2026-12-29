@@ -50,7 +50,9 @@ and columns to embedding dimensions.}
 
 \item{embedDistMetric}{Optional custom distance metric function for embedding-based
 matching. It receives one embedding as a column-shaped object and the transposed
-candidate embedding matrix, and returns one numeric distance per candidate.}
+candidate embedding matrix, and returns one numeric distance per candidate.
+The default is root mean squared coordinate difference (Euclidean distance
+divided by the square root of the dimension). See \code{\link[=pDistMatch_euclidean]{pDistMatch_euclidean()}}.}
 
 \item{algorithm}{Character; specifies which algorithm should be used. Options are
 \code{"fuzzy"}, \code{"ml"}, \code{"bipartite"}, \code{"markov"}, and \code{"transfer"}. Default is \code{"ml"},

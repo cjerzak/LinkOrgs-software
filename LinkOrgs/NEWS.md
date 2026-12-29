@@ -24,3 +24,8 @@
   calibration target still wins.
 * F9. Embeddings retain their original coordinates when the two inputs
   have different decimal precision.
+* F5. Both embedding paths now use root mean squared coordinate distance,
+  without smoothing. Divide existing ordinary Euclidean cutoffs by
+  `sqrt(dimension)`. R is the default even after loading an ML model.
+  Use `options(LinkOrgs.use_jax = TRUE)` for JAX with 64-bit support.
+  Custom metrics retain their units and argument order.

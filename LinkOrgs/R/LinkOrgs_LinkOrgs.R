@@ -14,6 +14,8 @@
 #' @param embedDistMetric Optional custom distance metric function for embedding-based
 #'   matching. It receives one embedding as a column-shaped object and the transposed
 #'   candidate embedding matrix, and returns one numeric distance per candidate.
+#'   The default is root mean squared coordinate difference (Euclidean distance
+#'   divided by the square root of the dimension). See [pDistMatch_euclidean()].
 #' @param algorithm Character; specifies which algorithm should be used. Options are
 #'   `"fuzzy"`, `"ml"`, `"bipartite"`, `"markov"`, and `"transfer"`. Default is `"ml"`,
 #'   which uses a machine-learning approach with Transformer networks and about 30 million
@@ -332,7 +334,6 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
         }
         
         pFuzzyMatchFxn_touse <- pFuzzyMatch_euclidean
-        jax <<- jax; jnp <<- jnp; np <<- np
         
         # NEW: if the user only wants embeddings, return them now
         if (isTRUE(ExportEmbeddingsOnly)) {
@@ -404,7 +405,6 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
   
       setwd( orig_wd )
       pFuzzyMatchFxn_touse <- pFuzzyMatch_euclidean
-      jax <<- jax; jnp <<- jnp; np <<- np
       if(nrow(embedx) != nrow(x)){stop("DeezyMatch output mismatch!")}
       if(nrow(embedy) != nrow(y)){stop("DeezyMatch output mismatch!")}
     }
