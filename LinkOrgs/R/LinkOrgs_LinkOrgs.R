@@ -178,8 +178,7 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
   # define fast match
   `%fin%` <- function(x, table) {fmatch(x, table, nomatch = 0L) > 0L}
 
-  # Initialize cluster variable for cleanup tracking
-  cl <- NULL
+  # Each matcher starts and stops only the workers it uses.
 
   if(!(DistanceMeasure %in% c("ml", "transfer")) && !is.null(x) && !is.null(y)){
     if(is.null(nCores)){
@@ -192,10 +191,6 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
     if (nzchar(chk) && chk == "true") {
       nCores <- min(nCores, 2L)
     }
-    cl <- parallel::makeCluster(nCores)
-    doParallel::registerDoParallel(cl)
-    # Ensure cluster is stopped on exit (error, early return, or normal completion)
-    on.exit(if(!is.null(cl)) try(parallel::stopCluster(cl), silent = TRUE), add = TRUE)
   }
 
   # change timeout for long download of large-scale data objects
@@ -772,7 +767,6 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
     z <- z[, !colnames(z) %fin% "UniversalMatchCol"]
   }
 
-  # Cluster cleanup handled by on.exit() registered at cluster creation
   # if(any(is.na( z[[by.x]] ))){browser()}; if(any(is.na( z[[by.y]] ))){browser()}
 
   print2("Returning matched dataset!")

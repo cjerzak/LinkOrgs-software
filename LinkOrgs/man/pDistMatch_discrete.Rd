@@ -49,7 +49,7 @@ distances greater than this threshold are excluded. Default is \code{0.20}.}
 \item{ReturnProgress}{Logical; if \code{TRUE}, progress information is available (currently
 disabled). Default is \code{TRUE}.}
 
-\item{nCores}{Integer; number of CPU cores for parallel processing. Default is \code{NULL}
+\item{nCores}{Positive integer upper bound on workers. Small inputs use fewer workers. Default is \code{NULL}
 (uses single core).}
 
 \item{ReturnMaxDistThreshold}{Logical; if \code{TRUE}, returns the distance threshold used.

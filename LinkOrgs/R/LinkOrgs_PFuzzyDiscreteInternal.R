@@ -20,7 +20,7 @@
 #'   distances greater than this threshold are excluded. Default is `0.20`.
 #' @param ReturnProgress Logical; if `TRUE`, progress information is available (currently
 #'   disabled). Default is `TRUE`.
-#' @param nCores Integer; number of CPU cores for parallel processing. Default is `NULL`
+#' @param nCores Positive integer upper bound on workers. Small inputs use fewer workers. Default is `NULL`
 #'   (uses single core).
 #' @param ReturnMaxDistThreshold Logical; if `TRUE`, returns the distance threshold used.
 #'   Default is `FALSE`.
@@ -82,6 +82,10 @@ pDistMatch_discrete <- function(x, y, by = NULL, by.x = NULL, by.y = NULL, embed
 
   # Set nCores to 1 if NULL
   if(is.null(nCores)){ nCores <- 1L }
+  if(!is.numeric(nCores) || length(nCores) != 1L || !is.finite(nCores) ||
+     nCores < 1 || nCores != floor(nCores)){
+    stop("nCores must be a positive whole number")
+  }
 
   if(swappedXY <- (nrow(y) < nrow(x))){
     # condition: y should be larger than x for efficient parallelization
@@ -119,15 +123,13 @@ pDistMatch_discrete <- function(x, y, by = NULL, by.x = NULL, by.y = NULL, embed
     }
 
     n_iters <- nrow(x)
-    # For small datasets, use single core
-    if(n_iters <= 50){
-      nCores <- 1L
-      split_list_x <- list(1:n_iters)
-    } else {
-      split_list_x <- round(seq(0.5, n_iters, length.out = nCores + 1))
-      split_list_x <- as.numeric(cut(1:n_iters, breaks = split_list_x))
-      split_list_x <- sapply(1:nCores, function(as){ list(which(split_list_x == as))})
-    }
+    # Use nCores as an upper bound. Keep small inputs sequential and
+    # amortize worker startup over blocks of roughly 16 or more rows.
+    nCores <- if (n_iters <= 50L) 1L else as.integer(min(nCores, ceiling(n_iters / 16)))
+    sizes <- rep.int(n_iters %/% nCores, nCores)
+    extra <- seq_len(n_iters %% nCores)
+    sizes[extra] <- sizes[extra] + 1L
+    split_list_x <- split(seq_len(n_iters), rep.int(seq_len(nCores), sizes))
 
     # Define the worker function
     worker_fn <- function(outer_ix) {

@@ -6,3 +6,5 @@
   The closest available route determines the score.
 * F12. Apply the check-time worker limit before partitioning the input so
   that every row is processed exactly once.
+* F15. Treat worker counts as upper bounds and divide rows into balanced
+  nonempty blocks. Small tables can be matched on large machines.
