@@ -11,6 +11,6 @@ tested <- testthat::test_dir(file.path(args[[1]], "tests", "testthat"),
 tab <- as.data.frame(tested)
 counts <- c(tests = nrow(tab), colSums(tab[c("failed","skipped","error","warning","passed")]))
 print(counts)
-stopifnot(counts["tests"] >= 86L, !any(counts[c("failed","skipped","error","warning")]))
+stopifnot(counts["tests"] >= 86L, all(counts[c("failed","skipped","error","warning")] == 0))
 if (length(args) == 2L && args[[2]] == "baseline")
   stopifnot(counts["tests"] == 86L, counts["passed"] == 182L)
