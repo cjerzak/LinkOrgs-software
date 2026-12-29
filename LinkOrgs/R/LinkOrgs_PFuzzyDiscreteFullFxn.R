@@ -29,7 +29,7 @@
 #' @param ... Additional arguments (currently unused).
 #'
 #' @return A data frame containing matched records from `x` and `y`, with columns from
-#'   both data frames (suffixed with `.x` and `.y` respectively) and a `stringdist`
+#'   both data frames, including one-column inputs (suffixed with `.x` and `.y` respectively) and a `stringdist`
 #'   column indicating the distance between each matched pair.
 #'
 #' @details Candidate indexing is used only when shared q-grams are
@@ -82,9 +82,14 @@ pFuzzyMatch_discrete <- function(
                                    MaxDist = MaxDist, 
                                    ReturnProgress = ReturnProgress,
                                    nCores = nCores)
+  # Preserve data-frame shape and the original column names for one
+  # column, one match and no matches. Avoid modifying data.tables by reference.
+  x <- as.data.frame(x)
+  y <- as.data.frame(y)
   colnames(y) <- paste(colnames(y), '.y', sep = "")
   colnames(x) <- paste(colnames(x), '.x', sep = "")
-  z <- as.data.frame( cbind( x[z_indices[,"ix"],], y[z_indices[,"iy"],] ) )
+  z <- data.frame(x[z_indices$ix, , drop = FALSE],
+                  y[z_indices$iy, , drop = FALSE], check.names = FALSE, row.names = NULL)
   z$stringdist <- z_indices[,"stringdist"]
   gc(); return( DeconflictNames( z  ) )
 }

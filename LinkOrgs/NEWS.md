@@ -38,3 +38,5 @@
   identifying the predictions or the reference table.
 * F10. Collapse whitespace after removing punctuation, using the same
   normalization for both inputs and the directory.
+* F19. Both fuzzy matching wrappers retain original column names for
+  one-column inputs, including zero-row results.
