@@ -70,7 +70,10 @@
 #'   (raw name matches), and `z_Network` (network matches). Otherwise, returns the
 #'   merged data frame `z`.
 #'
-#' @details `LinkOrgs` automatically processes the name text for each dataset
+#' @details Each matching pair of input rows is returned once. Repeated names
+#'   retain all associated records, including repeated years in panel data.
+#'
+#' `LinkOrgs` automatically processes the name text for each dataset
 #'   (specified by `by` or `by.x` and `by.y`). Text preprocessing includes:
 #'
 #' - **Case normalization**: Set `ToLower = FALSE` to preserve case sensitivity.
@@ -524,13 +527,13 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
   # save original names for later merging
   by_x_orig <- x[[by.x]]; by_y_orig <- y[[by.y]]
 
-  # process unique IDs
+  # A match identifies a pair of input rows. Equal names need distinct IDs.
   if(!is.null(by)){ by.x <- by.y <- by }
 
-  x <- data.frame(Xref__ID = unname(vapply(x[[by.x]], digest::digest, character(1))),
+  x <- data.frame(Xref__ID = as.character(seq_len(nrow(x))),
                   x,
                   check.names = FALSE)
-  y <- data.frame(Yref__ID = unname(vapply(y[[by.y]], digest::digest, character(1))),
+  y <- data.frame(Yref__ID = as.character(seq_len(nrow(y))),
                   y,
                   check.names = FALSE)
   names(by_x_orig) <- x$Xref__ID;names(by_y_orig) <- y$Yref__ID

@@ -135,6 +135,9 @@ Implements the organizational record linkage algorithms of Libgober and Jerzak (
 using half-a-billion open-collaborated records.
 }
 \details{
+Each matching pair of input rows is returned once. Repeated names
+retain all associated records, including repeated years in panel data.
+
 \code{LinkOrgs} automatically processes the name text for each dataset
 (specified by \code{by} or \code{by.x} and \code{by.y}). Text preprocessing includes:
 \itemize{
