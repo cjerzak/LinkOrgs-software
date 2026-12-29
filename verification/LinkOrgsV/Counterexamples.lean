@@ -40,6 +40,25 @@ theorem panel_projection :
     let rows : List (String × ℕ) := [("apple",2001),("apple",2002),("oracle",2001)]
     rows.length = 3 ∧ (rows.map Prod.fst).toFinset.card = 2 := by decide +kernel
 
+/-- F3. Using the observed candidate count as input sends the rank to 332
+instead of 800. The program accepts the entire tie at that rank. -/
+theorem filtered_rank_balanced :
+    let p := Baseline.probability 2 400 400
+    ⌊(66368:ℝ) * p⌋₊ + 1 = 332 ∧ ⌊(159999:ℝ) * p⌋₊ + 1 = 800 := by
+  dsimp only
+  rw [implied_quantile _ _ _ (by norm_num) (by norm_num) (by norm_num), Spec.probability,
+    show (400:ℝ) * 400 = 400^2 by norm_num, Real.sqrt_sq (by norm_num)]
+  constructor <;> norm_num <;> rw [Nat.floor_eq_iff (by norm_num)] <;> norm_num
+
+/-- F3–F4. The 100 by 900 example has 36,531 candidates before repair. -/
+theorem filtered_rank_unequal :
+    let p := Baseline.probability 2 100 900
+    ⌊(36530:ℝ) * p⌋₊ + 1 = 244 ∧ ⌊(89999:ℝ) * p⌋₊ + 1 = 600 := by
+  dsimp only
+  rw [implied_quantile _ _ _ (by norm_num) (by norm_num) (by norm_num), Spec.probability,
+    show (100:ℝ) * 900 = 300^2 by norm_num, Real.sqrt_sq (by norm_num)]
+  constructor <;> norm_num <;> rw [Nat.floor_eq_iff (by norm_num)] <;> norm_num
+
 /-- T2. An explicit witness with positive inputs for the extracted formula. -/
 theorem unequal_target :
     Baseline.probability 2 100 900 * (100 * 900) = 600 := by

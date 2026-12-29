@@ -39,7 +39,9 @@ run_cmd do
         if name == `LinkOrgsV.Samples && c.name.toString.startsWith "LinkOrgsV.Binary16.observed_" then
           samples := samples + 1
   for t in [``colDists_eq_spec, ``exported_smoothing_bound, ``exported_same_order,
-      ``exported_rounding_bound, ``implied_quantile, ``accepted_count, ``filtered_target,
+      ``exported_rounding_bound, ``implied_quantile, ``accepted_count, ``accepted_with_ties,
+      ``accepted_lower_bound, ``accepted_at_one, ``filtered_target, ``type7_rat_agrees,
+      ``Counterexamples.filtered_rank_balanced, ``Counterexamples.filtered_rank_unequal,
       ``counts_correct, ``counts_total, ``Spec.fbeta_eq, ``count_no_overflow,
       ``chunks_partition, ``baseline_chunks, ``parallel_eq_sequential, ``excess_workers,
       ``matcher_sound, ``path_eq_spec, ``Counterexamples.filter_incomplete_q2,

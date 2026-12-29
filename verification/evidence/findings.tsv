@@ -4,10 +4,12 @@ F2	aba / bab at q=2 and threshold 0	0	1
 F2	ibm / ibn at edit distance 1	0	1
 F2	disjoint names at Inf	0	4
 F3	pairs used for calibration	66369	160000
+F3	threshold rank / below / tied	332 / 329 / 15	accept through final tie
 F3	returned pairs vs full-sample quantile	344	840
 F3	full-sample count vs geometric target	840	800
 F3	full-sample averages per x / per y	2.100 / 2.100	2 per side only for balanced sizes before ties
 F4	pairs used for calibration	36531	90000
+F4	threshold rank / below / tied	244 / 238 / 7	accept through final tie
 F4	returned pairs vs full-sample quantile	245	606
 F4	full-sample count vs geometric target	606	600
 F4	full-sample averages per x / per y	6.060 / 0.673	2 per side only for balanced sizes before ties

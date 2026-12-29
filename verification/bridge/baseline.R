@@ -42,7 +42,13 @@ for (case in calibration_cases()) {
   all <- exact_distances(a,b)
   reference <- quantile(all,2/sqrt(size),type=7)
   full <- sum(all <= reference)
-  record(label,"pairs used for calibration",nrow(discrete(a,b)),size)
+  available <- discrete(a,b)$stringdist
+  rank <- floor((length(available)-1)*2/sqrt(size))+1
+  stopifnot(available[order(available)][rank] == threshold)
+  record(label,"pairs used for calibration",length(available),size)
+  record(label,"threshold rank / below / tied",
+         paste(rank,sum(available<threshold),sum(available==threshold),sep=" / "),
+         "accept through final tie")
   record(label,"returned pairs vs full-sample quantile",nrow(discrete(a,b,threshold)),full)
   record(label,"full-sample count vs geometric target",full,2*sqrt(size))
   record(label,"full-sample averages per x / per y",sprintf("%.3f / %.3f",full/length(a),full/length(b)),
