@@ -20,6 +20,8 @@
 #' @details Predictions and ground truth are each deduplicated by the two
 #'   key values. Each key pair counts once even for inputs with repeated
 #'   rows. Missing keys and a literal `"NA"` remain distinct.
+#'   A key in either prediction or truth that is absent from its corresponding
+#'   input table is an error.
 #'   The product of the distinct key counts is computed in double
 #'   precision. All integers up to `2^53` are representable exactly.
 #'
@@ -63,12 +65,15 @@ AssessMatchPerformance <- function(x, y, z, z_true, by, by.x = by, by.y = by, op
   xkeys <- unique(keys(x,by.x))
   ykeys <- unique(keys(y,by.y))
   totalCombs <- as.double(length(xkeys)) * length(ykeys)
-  pairs <- function(tbl) {
+  pairs <- function(tbl, name) {
     # Use separate fields. Any concatenation delimiter can occur in a name.
-    unique(data.table(left_key=keys(tbl,by.x), right_key=keys(tbl,by.y)))
+    result <- unique(data.table(left_key=keys(tbl,by.x), right_key=keys(tbl,by.y)))
+    if (!all(result$left_key %in% xkeys) || !all(result$right_key %in% ykeys))
+      stop(sprintf("%s contains keys outside the input pair universe", name))
+    result
   }
-  pred <- pairs(z)
-  truth <- pairs(z_true)
+  pred <- pairs(z, "z")
+  truth <- pairs(z_true, "z_true")
   both <- nrow(merge(pred,truth,by=c("left_key","right_key"),sort=FALSE))
   ResultsMatrix <- c(TruePositives=both,
                      FalsePositives=nrow(pred)-both,

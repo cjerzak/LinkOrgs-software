@@ -38,3 +38,13 @@ test_that("F16: missing keys and literal NA are separate when present in the uni
   expect_equal(got[["TruePositives"]],2)
   expect_equal(got[["TrueNegatives"]],0)
 })
+test_that("F17: invalid predictions or truth cannot produce negative true negatives", {
+  x <- data.frame(a="p")
+  y <- data.frame(b="r")
+  good <- data.frame(a="p",b="r")
+  bad <- data.frame(a=c("p","u","v"),b=c("r","u","v"))
+  run <- function(z,t) AssessMatchPerformance(x,y,z,t,by.x="a",by.y="b")
+  expect_error(run(good,bad),"z_true.*outside")
+  expect_error(run(bad,good),"z.*outside")
+  expect_error(run(good,data.frame(a="p",b="other")),"z_true.*outside")
+})

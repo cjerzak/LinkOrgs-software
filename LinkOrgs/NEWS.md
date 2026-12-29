@@ -34,3 +34,5 @@
 * F16. Deduplicate truth and predictions independently, including empty
   tables and singletons. Count the two keys as separate fields so names
   containing delimiters remain distinct.
+* F17. Assessment rejects keys outside the input universe, with an error
+  identifying the predictions or the reference table.
