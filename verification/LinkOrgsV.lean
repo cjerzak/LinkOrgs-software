@@ -14,3 +14,5 @@ public import LinkOrgsV.NetworkSpec
 public import LinkOrgsV.Network
 public import LinkOrgsV.Normalize
 public import LinkOrgsV.Join
+public import LinkOrgsV.Binary64
+public import LinkOrgsV.Samples64

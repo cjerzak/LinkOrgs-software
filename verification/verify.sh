@@ -90,7 +90,9 @@ cmp evidence/jax-fixed.json "$work/fixes/jax.json"
 "$PYTHON" bridge/arithmetic.py "$work/fixes/Corrected.lean"
 Rscript --vanilla bridge/corrected.R "$work/calibration.tsv"
 diff -u evidence/calibration.tsv "$work/calibration.tsv"
-Rscript --vanilla bridge/embedding.R
+Rscript --vanilla bridge/observe64.R "$work/fixes"
+diff -u evidence/binary64.tsv "$work/fixes/binary64.tsv"
+diff -u LinkOrgsV/Samples64.lean "$work/fixes/Samples64.lean"
 Rscript --vanilla bridge/quantiles.R "$work"
 Rscript --vanilla bridge/exhaustive.R
 Rscript --vanilla bridge/network.R "$work/fixes"

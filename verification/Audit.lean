@@ -29,6 +29,9 @@ import all LinkOrgsV.Network
 import all LinkOrgsV.Normalize
 import all LinkOrgsV.Join
 
+import all LinkOrgsV.Binary64
+import all LinkOrgsV.Samples64
+
 /- Every declaration in the imported project, including private declarations,
 must use only the standard axioms. Require the headline results separately. -/
 open Lean LinkOrgsV
@@ -41,6 +44,7 @@ run_cmd do
   let mut modules : Nat := 0
   let mut statements : Nat := 0
   let mut samples : Nat := 0
+  let mut doubles : Nat := 0
   for name in env.header.moduleNames, data in env.header.moduleData do
     unless (`LinkOrgsV).isPrefixOf name do continue
     modules := modules + 1
@@ -53,6 +57,8 @@ run_cmd do
         statements := statements + 1
         if name == `LinkOrgsV.Samples && c.name.toString.startsWith "LinkOrgsV.Binary16.observed_" then
           samples := samples + 1
+        if name == `LinkOrgsV.Samples64 && c.name.toString.startsWith "LinkOrgsV.Binary64.observed_" then
+          doubles := doubles + 1
   for t in [``colDists_eq_spec, ``exported_smoothing_bound, ``exported_same_order,
       ``exported_rounding_bound, ``implied_quantile, ``accepted_count, ``accepted_with_ties,
       ``accepted_lower_bound, ``accepted_at_one, ``filtered_target, ``type7_rat_agrees,
@@ -77,7 +83,9 @@ run_cmd do
       ``Patched.minDist_formula, ``Patched.minDist_le_direct, ``Patched.minDist_le_path,
       ``Patched.emitted_iff, ``Patched.order_independent, ``Patched.preprocess_idempotent,
       ``Patched.preprocess_no_repeated_spaces, ``Patched.join_eq_filter, ``Patched.bind_eq_source,
-      ``Patched.repeated_rows, ``Patched.linkage_eq_filter] do
+      ``Patched.repeated_rows, ``Patched.linkage_eq_filter,
+      ``Binary64.decoder_boundaries, ``Binary64.certificate_vs_exports] do
     unless seen.contains t do throwError "Missing theorem {t}"
   unless samples == 10 do throwError "Expected 10 binary16 observations, found {samples}"
-  logInfo m!"Axiom audit passed for {statements} theorems in {modules} modules including {samples} observations."
+  unless doubles == 30 do throwError "Expected 30 binary64 observations, found {doubles}"
+  logInfo m!"Axiom audit passed for {statements} theorems in {modules} modules including {samples} half and {doubles} double precision observations."
