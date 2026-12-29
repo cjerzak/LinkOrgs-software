@@ -1,5 +1,6 @@
 module
 public import LinkOrgsV.Binary64
+public import LinkOrgsV.CaseCounts
 public import LinkOrgsV.Corrected
 public import LinkOrgsV.Counterexamples
 public import LinkOrgsV.Counts

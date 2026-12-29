@@ -5,6 +5,7 @@ import all LinkOrgsV
 import all LinkOrgsV.Binary16
 import all LinkOrgsV.Binary64
 import all LinkOrgsV.Calibration
+import all LinkOrgsV.CaseCounts
 import all LinkOrgsV.Chunks
 import all LinkOrgsV.Corrected
 import all LinkOrgsV.Counterexamples
@@ -103,7 +104,8 @@ run_cmd do
       ``Patched.closest_is_min, ``Patched.joined_size, ``Patched.indices_preserved,
       ``fallback_eq_euclidean, ``Counterexamples.asymmetric_filter, ``Counterexamples.cap_after_partition,
       ``Counterexamples.window_cap, ``Counterexamples.panel_projection, ``Counterexamples.too_many_workers,
-      ``Historical.empty_predictions, ``Historical.singleton_error, ``Historical.negative_count] do
+      ``Historical.empty_predictions, ``Historical.singleton_error, ``Historical.negative_count,
+      ``Patched.count_tie, ``Patched.balanced_count, ``Patched.unequal_count] do
     unless seen.contains t do throwError "Missing theorem {t}"
   unless samples == 10 do throwError "Expected 10 binary16 observations, found {samples}"
   unless doubles == 30 do throwError "Expected 30 binary64 observations, found {doubles}"

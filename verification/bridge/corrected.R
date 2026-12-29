@@ -7,6 +7,10 @@ stopifnot(normalizePath(find.package("LinkOrgs")) ==
 data.table::setDTthreads(1L)
 options(warn=2,sd_num_thread=1L)
 results <- list()
+outdir <- normalizePath(dirname(commandArgs(TRUE)[1]))
+work <- tempdir()
+ranks <- paste(c("nx","ny","p","rank","before_tie","first_tied","at_rank","next_rank",
+                "last_tied","after_tie","cutoff","below","ties","hits"),collapse="\t")
 for (case in calibration_cases()) {
   left <- data.frame(a=case$x, left=seq_along(case$x))
   right <- data.frame(b=case$y, right=seq_along(case$y))
@@ -21,6 +25,21 @@ for (case in calibration_cases()) {
   stopifnot(abs(threshold-t)<1e-12,identical(sort(ids),which(all<=t)),
             all(abs(all[ids]-got$minDist)<1e-12),
             identical(got$a,left$a[got$left]),identical(got$b,right$b[got$right]))
+  # Compare every decision to the exact Lean specification using just
+  # the unprocessed input names. These fixtures need no normalization.
+  stopifnot(all(grepl("^[a-z ]+$",c(case$x,case$y))))
+  writeLines(case$x,file.path(work,"left.txt"))
+  writeLines(case$y,file.path(work,"right.txt"))
+  stopifnot(system2("lake",c("env","lean","--run","bridge/CalibrationCases.lean",shQuote(work)))==0L)
+  exact <- data.table::fread(file.path(work,"pairs-exact.tsv"),header=FALSE,
+                             col.names=c("num","den","keep"),data.table=FALSE)
+  current <- readLines(file.path(work,"ranks-exact.tsv"))
+  cutoff <- as.numeric(strsplit(strsplit(current,"\t")[[1]][11],"/")[[1]])
+  err <- abs(exact$num/exact$den-as.vector(all))
+  stopifnot(nrow(exact)==length(all),all(err<1e-12),identical(which(exact$keep==1L),sort(ids)),
+            abs(cutoff[1]/cutoff[2]-threshold)<1e-12)
+  cat(length(all),"exact Lean bigram scores and decisions matched, max error",max(err),"\n")
+  ranks <- c(ranks,current)
   results[[length(results)+1L]] <- data.frame(nx=nrow(left),ny=nrow(right),
     target=2*sqrt(length(all)),threshold=t,below=sum(all<t),ties=sum(all==t),
     exhaustive=sum(all<=t),matched=nrow(got))
@@ -28,6 +47,7 @@ for (case in calibration_cases()) {
 stopifnot(identical(vapply(results,function(z)z$matched,integer(1)),c(840L,606L)),
           identical(original_route()$minDist,1.5/8),nrow(directional_case())==6L,
           all(option_case()==c(27,1)))
+writeLines(ranks,file.path(outdir,"exact-calibration.tsv"))
 output <- do.call(rbind,results)
 print(output)
 write.table(output,commandArgs(TRUE)[1],sep="\t",quote=FALSE,row.names=FALSE)
