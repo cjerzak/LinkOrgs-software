@@ -1,0 +1,115 @@
+Clean local replay on December 29, 2026
+Verification code 41bf3df3675b72c153a2195ab3f05f20ae8af335
+Package baseline 7e33acddbc1ed84f1bcfd7bb54f1592f5a2dca17
+Package candidate ef232a639cc1755827dbf9b1daf633a618b0637b
+Command from verification/    ./verify.sh --skill --check
+Exit status 0. The detached checkout was clean before and after execution.
+No project build objects were reused. Pinned dependency caches were available.
+
+Selected output follows. The complete skill self-test is in skill-selftest.txt.
+The historical observations are in findings.tsv. Build timings and test
+reporter decorations are omitted. The module names below are kernel replays.
+
+Checking the Lean toolchain and dependencies
+Lean (version 4.37.1, arm64-apple-darwin24.6.0, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Build completed successfully (4279 jobs).
+Axiom audit passed for 314 theorems in 33 modules including 10 half and 30 double precision observations.
+replaying LinkOrgsV.Model
+replaying LinkOrgsV.Join
+replaying LinkOrgsV.PatchedModel
+replaying LinkOrgsV.Samples64
+replaying LinkOrgsV.StringLinkage
+replaying LinkOrgsV.Embedding
+replaying LinkOrgsV.Binary16
+replaying LinkOrgsV.Network
+replaying LinkOrgsV.Historical
+replaying LinkOrgsV.Corrected
+replaying LinkOrgsV.Equiv
+replaying LinkOrgsV.Theorems
+replaying LinkOrgsV.Normalize
+replaying LinkOrgsV.Paths
+replaying LinkOrgsV.Chunks
+replaying LinkOrgsV.Directory
+replaying LinkOrgsV.Calibration
+replaying LinkOrgsV.Samples
+replaying LinkOrgsV.Spec
+replaying LinkOrgsV.Matcher
+replaying LinkOrgsV.Ties
+replaying LinkOrgsV.Counterexamples
+replaying LinkOrgsV.Threshold
+replaying LinkOrgsV.Workers
+replaying LinkOrgsV.Counts
+replaying LinkOrgsV.Jaccard
+replaying LinkOrgsV.Transfer
+replaying LinkOrgsV.Binary64
+replaying LinkOrgsV.CaseCounts
+replaying LinkOrgsV.Generated
+replaying LinkOrgsV.NetworkSpec
+replaying LinkOrgsV.StringModel
+replaying LinkOrgsV
+Checking baseline package 7e33acddbc1ed84f1bcfd7bb54f1592f5a2dca17
+  tests  failed skipped   error warning  passed
+     86       0       0       0       0     182
+JAX: 40 traces, worst relative error 1.11e-16, 5 rejected and 5 numerically detected mutations
+All 65536 binary16 words agree with the IEEE reader
+Recorded binary16 inputs, outputs and JAX configuration reproduced
+probability error 1.3e-16, mutation detected
+pathScore error 0, mutation detected
+578 type-7 thresholds and inclusive counts matched the rational evaluator
+30 package calibration thresholds matched the capped, floored reference
+
+   B    C    M
+  17   60 2898
+2975 differential checks passed
+strict mutation detected in 20 cases
+swap mutation detected in 1386 cases
+window mutation detected in 10 cases
+All baseline checks, the axiom audit and kernel replay passed.
+Checking fixes package ef232a639cc1755827dbf9b1daf633a618b0637b
+  tests  failed skipped   error warning  passed
+    124       0       0       0       0     386
+JAX: 40 traces, worst relative error 0, 5 rejected and 3 numerically detected mutations
+probability error 1.3e-16, mutation detected
+pathScore error 0, mutation detected
+160000 exact Lean bigram scores and decisions matched, max error 1.110223e-16
+90000 exact Lean bigram scores and decisions matched, max error 1.110223e-16
+   nx  ny target threshold below ties exhaustive matched
+1 400 400    800 0.4400000   773   67        840     840
+2 100 900    600 0.4482759   590   16        606     606
+Both 2 by 2 cases reproduced the tied and floored counts in Ties.lean
+R and JAX agree on 29 of 54 accepted pairs at threshold 1.4
+Recorded 30 binary64 outputs, 15 bit-identical pairs
+578 type-7 thresholds and inclusive counts matched the rational evaluator
+30 package calibration thresholds matched the capped, floored reference
+712250 pair decisions, 313614 returned scores, both table orders matched exhaustive references
+classes
+   both  direct neither network
+    248     135     493     564
+1440 network combinations and returned row counts matched exhaustive enumeration
+96 raw table pairs, 4032 row pairs, 1920 returned rows with both original names, max score error 2.220446e-16
+
+   B    C    D    J    M    N    S    T
+ 140  210 1440  123 5796 1440   50  306
+9505 differential checks passed
+strict detected on 724 of 5796 cases
+swap detected on 886 of 5796 cases
+offset detected on 1728 of 5796 cases
+overlap detected on 18 of 5796 cases
+lostTail detected on 39 of 140 cases
+truth detected on 122 of 210 cases
+sample detected on 33 of 50 cases
+lostLeg detected on 325 of 1440 cases
+oneCommunity detected on 266 of 1440 cases
+firstOnly detected on 510 of 1440 cases
+whitespace detected on 80 of 306 cases
+duplicates detected on 23 of 123 cases
+  raw_rows valid_rows  links   keys ambiguous extra_links tested_communities
+1   583723     583640 563306 561865      1388        1441                  7
+  tested_output_rows
+1                  1
+All candidate package checks passed.
+Building and checking the candidate source tarball
+Status: 1 NOTE for two pre-existing data paths
+LinkOrgs/inst/extdata/Directory_bipartite/directory_data_bipartite_thresh40/LinkIt_directory_bipartite.Rdata
+LinkOrgs/inst/extdata/Directory_bipartite/directory_data_bipartite_thresh40/LinkIt_directory_bipartite_trigrams.Rdata
+Verification complete.

@@ -1,9 +1,10 @@
 # Approved verification claims for LinkOrgs
 
 **Approved on December 29, 2026.** The author approved D1–D5 as drafted
-before proof work began. The author separately approved the package changes on December 29,
-2026 at `ef232a639cc1755827dbf9b1daf633a618b0637b` for a local merge
-only into `verification/lean` (merge `48d03f696fa9f945ee74c5c83ec23a576f36fb9d`). The baseline is
+before proof work began. The author separately approved the package
+changes on December 29, 2026 at `ef232a639cc1755827dbf9b1daf633a618b0637b`
+for a local merge only into `verification/lean`
+(merge `48d03f696fa9f945ee74c5c83ec23a576f36fb9d`). The baseline is
 `cjerzak/LinkOrgs-software@7e33acddbc1ed84f1bcfd7bb54f1592f5a2dca17`.
 Every result must identify its revision, source fingerprint, specification,
 capture route, valid inputs and assumptions. A failing baseline example stays
@@ -70,5 +71,5 @@ The paper identifiers supplied there are SHA-256 prefixes
 `41323e4a399674c1` and `18bf12838f1b443f` for the main text and appendix.
 
 The original counterexamples and the stand-alone fixes branch are retained.
-No push,
-pull request or merge into the primary branch is authorized by this record.
+This record grants no authorization to push, open a pull request or merge
+into the primary branch.
