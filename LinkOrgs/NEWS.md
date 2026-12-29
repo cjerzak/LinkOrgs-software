@@ -51,3 +51,5 @@
   With a string metric the supplied embeddings are used for direct matching
   and directory names for network links. With `DistanceMeasure = "ml"`
   ensure the supplied coordinates use the directory model's embedding space.
+* F22. Pass the query and candidate matrices to user-supplied distances in
+  the same order for threshold calibration and matching.

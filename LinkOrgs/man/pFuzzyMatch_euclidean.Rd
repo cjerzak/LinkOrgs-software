@@ -59,7 +59,8 @@ that returns the merged data frame with matched records.
 \details{
 The default metric is the root mean squared coordinate difference.
 Divide a threshold in ordinary Euclidean units by the square root of the
-embedding dimension. Custom distance functions retain their own units.
+embedding dimension. Custom distance functions retain their own units
+and receive the same query and candidate sides during calibration.
 
 This function is typically used internally by \code{\link[=LinkOrgs]{LinkOrgs()}} when
 \code{algorithm = "ml"} or \code{DistanceMeasure = "ml"}. It computes Euclidean distances

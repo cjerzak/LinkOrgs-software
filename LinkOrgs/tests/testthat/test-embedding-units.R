@@ -26,3 +26,16 @@ test_that("F5: ambient backend variables cannot alter the default metric", {
   environment(fn) <- env
   expect_equal(fn(matrix(0,1,2),matrix(1,1,2),ReturnProgress=FALSE)$stringdist,1)
 })
+
+test_that("F22: calibration calls a custom metric in the same order as matching", {
+  # Directional penalty. Reverse scoring gives 10, forward scoring gives 1.
+  penalty <- function(a,b) ifelse(b[1,] >= a[1,1], 10, 1)
+  x <- data.frame(i=c("x","y"))
+  y <- data.frame(j=c("a","b","c"))
+  a <- matrix(c(2,3),ncol=1)
+  b <- matrix(c(0,1,4),ncol=1)
+  z <- pFuzzyMatch_euclidean(x=x,y=y,embedx=a,embedy=b,embedDistMetric=penalty,
+                              AveMatchNumberPerAlias=1,ReturnProgress=FALSE)
+  expect_equal(nrow(z),4L)
+  expect_true(all(z$stringdist==1))
+})

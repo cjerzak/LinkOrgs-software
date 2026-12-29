@@ -30,7 +30,8 @@
 #'
 #' @details The default metric is the root mean squared coordinate difference.
 #'   Divide a threshold in ordinary Euclidean units by the square root of the
-#'   embedding dimension. Custom distance functions retain their own units.
+#'   embedding dimension. Custom distance functions retain their own units
+#'   and receive the same query and candidate sides during calibration.
 #'
 #' This function is typically used internally by [LinkOrgs()] when
 #'   `algorithm = "ml"` or `DistanceMeasure = "ml"`. It computes Euclidean distances
@@ -72,8 +73,8 @@ pFuzzyMatch_euclidean <- function(
     ...
 ){
   if(!is.null(AveMatchNumberPerAlias)){
-    MaxDist <- GetCalibratedDistThres(x = embedy,
-                                      y = embedx,
+    MaxDist <- GetCalibratedDistThres(x = embedx,
+                                      y = embedy,
                                       AveMatchNumberPerAlias = AveMatchNumberPerAlias,
                                       embedDistMetric = embedDistMetric,
                                       ReturnProgress = ReturnProgress,
