@@ -22,6 +22,13 @@ import all LinkOrgsV.Threshold
 import all LinkOrgsV.Counts
 import all LinkOrgsV.Workers
 
+import all LinkOrgsV.Jaccard
+import all LinkOrgsV.Matcher
+import all LinkOrgsV.NetworkSpec
+import all LinkOrgsV.Network
+import all LinkOrgsV.Normalize
+import all LinkOrgsV.Join
+
 /- Every declaration in the imported project, including private declarations,
 must use only the standard axioms. Require the headline results separately. -/
 open Lean LinkOrgsV
@@ -62,7 +69,15 @@ run_cmd do
       ``Patched.accepted_count, ``Patched.full_target, ``Patched.sample_target,
       ``Patched.validKeys_iff, ``Patched.counts_correct, ``Patched.counts_total,
       ``Patched.no_underflow, ``Patched.fbeta_eq, ``Patched.workers_bounds,
-      ``Patched.nonempty_blocks, ``Patched.chunks_partition, ``Patched.parallel_eq_sequential] do
+      ``Patched.nonempty_blocks, ``Patched.chunks_partition, ``Patched.parallel_eq_sequential,
+      ``Spec.jaccard_symmetric, ``Spec.jaccard_range, ``Spec.jaccard_eq_zero_iff,
+      ``Spec.half_overlap, ``Patched.tabulate_postings, ``Patched.candidate_complete,
+      ``Patched.matcher_sound, ``Patched.matcher_complete, ``Patched.matcher_swap,
+      ``Patched.indexed_exact, ``Patched.exhaustive_exact, ``Patched.minDist_eq_spec,
+      ``Patched.minDist_formula, ``Patched.minDist_le_direct, ``Patched.minDist_le_path,
+      ``Patched.emitted_iff, ``Patched.order_independent, ``Patched.preprocess_idempotent,
+      ``Patched.preprocess_no_repeated_spaces, ``Patched.join_eq_filter, ``Patched.bind_eq_source,
+      ``Patched.repeated_rows, ``Patched.linkage_eq_filter] do
     unless seen.contains t do throwError "Missing theorem {t}"
   unless samples == 10 do throwError "Expected 10 binary16 observations, found {samples}"
   logInfo m!"Axiom audit passed for {statements} theorems in {modules} modules including {samples} observations."
