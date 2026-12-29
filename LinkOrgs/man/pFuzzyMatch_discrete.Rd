@@ -43,8 +43,10 @@ specified, it takes priority.}
 Options include \code{"jaccard"}, \code{"osa"}, \code{"jw"}. See \code{?stringdist::stringdist} for
 all options. Default is \code{"jaccard"}.}
 
-\item{AveMatchNumberPerAlias}{Numeric; target average number of matches per alias.
-If specified, automatically calibrates \code{MaxDist} using \code{\link[=GetCalibratedDistThres]{GetCalibratedDistThres()}}.}
+\item{AveMatchNumberPerAlias}{Target count multiplier \code{A}. The approximate
+total is \code{A * sqrt(nrow(x) * nrow(y))}, using the geometric mean of the
+two row counts. This targets \code{A} per row on average only for equal sizes.
+Default is \code{NULL}, which disables calibration. See \code{\link[=GetCalibratedDistThres]{GetCalibratedDistThres()}}.}
 
 \item{nCores}{Integer; number of CPU cores for parallel processing. Default is \code{NULL}
 (uses single core).}

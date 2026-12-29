@@ -17,3 +17,5 @@
   distances, and thresholds at or above one are compared directly.
   Two empty q-gram sets have distance zero. Missing names do not match.
   A loose threshold can produce a large cross product.
+* F4. Document the geometric calibration target for unequal table sizes.
+  The formula is unchanged.

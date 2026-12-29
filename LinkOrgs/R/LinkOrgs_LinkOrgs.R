@@ -38,11 +38,12 @@
 #'   If `AveMatchNumberPerAlias` is specified, it takes priority over this parameter.
 #' @param MaxDist_network Numeric; maximum allowed distance for network-based matching
 #'   when using `algorithm = "bipartite"` or `"markov"`.
-#' @param AveMatchNumberPerAlias Numeric; target average number of matches per alias.
-#'   Used to automatically calibrate `MaxDist`. Takes priority over `MaxDist` if both
-#'   are specified. Default is `10`.
-#' @param AveMatchNumberPerAlias_network Numeric; target average number of matches per
-#'   alias for network-based candidate selection. Default is `2`.
+#' @param AveMatchNumberPerAlias Target count multiplier `A`. The approximate
+#'   total is `A * sqrt(nrow(x) * nrow(y))`, using the geometric mean of the
+#'   two row counts. This targets `A` per row on average only for equal sizes.
+#'   Default is `10`. Explicit calibration takes priority over `MaxDist`.
+#' @param AveMatchNumberPerAlias_network Target count multiplier for each input
+#'   versus the directory using the same geometric formula. Default is `2`.
 #' @param DistanceMeasure Character; algorithm for computing pairwise string distances.
 #'   Options include `"osa"`, `"jaccard"`, `"jw"`, or `"ml"` for embedding-based distance.
 #'   See `?stringdist::stringdist` for all string distance options. Default is `"jaccard"`.

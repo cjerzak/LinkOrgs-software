@@ -83,7 +83,14 @@ y <- data.frame("orgnames_y"=y_orgnames)
 ```
 After creating these synthetic datasets, we're now ready to merge them. We can do this in a number of ways. See the paper listed in the reference for information about which may be most useful for your merge task.  
 
-First, we'll try a merge using parallelized fast fuzzy matching via `LinkOrgs::LinkOrgs`. A key hyperparameter is `AveMatchNumberPerAlias`, which controls the number of matches per alias (in practice, we calibrate this with an initial random sampling step, the exact matched dataset size won't be a perfect multiple of `AveMatchNumberPerAlias`). Here, we set `AveMatchNumberPerAlias = 10` so that all observations in this small dataset are potentially matched against all others for illustration purposes. 
+The fuzzy matcher calibrates a threshold with up to 1,000 sampled rows
+from each side. Setting `AveMatchNumberPerAlias = A` targets approximately
+`A * sqrt(nrow(x) * nrow(y))` direct matches in total, capped at the full
+cross product. For 100 rows against 900, `A = 2` targets 600 pairs, an
+average of 6 per left row and 2/3 per right row. The averages coincide for
+equal input sizes. Sampling, ties and the minimum threshold of `1e-6` can
+change the count. Network matching calibrates each side against the
+directory separately and can add further pairs.
 ``` 
 # perform merge using (parallelized) fast fuzzy matching
 # LinkOrgs::LinkOrgs can be readily used for non-organizational name matches 

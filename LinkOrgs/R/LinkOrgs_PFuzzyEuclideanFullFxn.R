@@ -16,8 +16,10 @@
 #' @param MaxDist Numeric; maximum allowed Euclidean distance between matched embeddings.
 #'   Pairs with distances greater than this threshold are excluded. If
 #'   `AveMatchNumberPerAlias` is specified, it takes priority.
-#' @param AveMatchNumberPerAlias Numeric; target average number of matches per alias.
-#'   If specified, automatically calibrates `MaxDist` using [GetCalibratedDistThres()].
+#' @param AveMatchNumberPerAlias Target count multiplier `A`. The approximate
+#'   total is `A * sqrt(nrow(x) * nrow(y))`, using the geometric mean of the
+#'   two row counts. This targets `A` per row on average only for equal sizes.
+#'   Default is `NULL`, which disables calibration. See [GetCalibratedDistThres()].
 #' @param ReturnProgress Logical; if `TRUE`, allows progress output from lower-level
 #'   matching helpers. Default is `TRUE`.
 #' @param ... Additional arguments (currently unused).

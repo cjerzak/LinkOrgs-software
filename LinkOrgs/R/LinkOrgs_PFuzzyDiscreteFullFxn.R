@@ -18,8 +18,10 @@
 #' @param DistanceMeasure Character; algorithm for computing pairwise string distances.
 #'   Options include `"jaccard"`, `"osa"`, `"jw"`. See `?stringdist::stringdist` for
 #'   all options. Default is `"jaccard"`.
-#' @param AveMatchNumberPerAlias Numeric; target average number of matches per alias.
-#'   If specified, automatically calibrates `MaxDist` using [GetCalibratedDistThres()].
+#' @param AveMatchNumberPerAlias Target count multiplier `A`. The approximate
+#'   total is `A * sqrt(nrow(x) * nrow(y))`, using the geometric mean of the
+#'   two row counts. This targets `A` per row on average only for equal sizes.
+#'   Default is `NULL`, which disables calibration. See [GetCalibratedDistThres()].
 #' @param nCores Integer; number of CPU cores for parallel processing. Default is `NULL`
 #'   (uses single core).
 #' @param ReturnProgress Logical; if `TRUE`, allows progress output from lower-level

@@ -36,8 +36,10 @@ between embeddings. If \code{NULL}, Euclidean distance is used.}
 Pairs with distances greater than this threshold are excluded. If
 \code{AveMatchNumberPerAlias} is specified, it takes priority.}
 
-\item{AveMatchNumberPerAlias}{Numeric; target average number of matches per alias.
-If specified, automatically calibrates \code{MaxDist} using \code{\link[=GetCalibratedDistThres]{GetCalibratedDistThres()}}.}
+\item{AveMatchNumberPerAlias}{Target count multiplier \code{A}. The approximate
+total is \code{A * sqrt(nrow(x) * nrow(y))}, using the geometric mean of the
+two row counts. This targets \code{A} per row on average only for equal sizes.
+Default is \code{NULL}, which disables calibration. See \code{\link[=GetCalibratedDistThres]{GetCalibratedDistThres()}}.}
 
 \item{ReturnProgress}{Logical; if \code{TRUE}, allows progress output from lower-level
 matching helpers. Default is \code{TRUE}.}

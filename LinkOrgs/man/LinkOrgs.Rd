@@ -86,12 +86,13 @@ If \code{AveMatchNumberPerAlias} is specified, it takes priority over this param
 \item{MaxDist_network}{Numeric; maximum allowed distance for network-based matching
 when using \code{algorithm = "bipartite"} or \code{"markov"}.}
 
-\item{AveMatchNumberPerAlias}{Numeric; target average number of matches per alias.
-Used to automatically calibrate \code{MaxDist}. Takes priority over \code{MaxDist} if both
-are specified. Default is \code{10}.}
+\item{AveMatchNumberPerAlias}{Target count multiplier \code{A}. The approximate
+total is \code{A * sqrt(nrow(x) * nrow(y))}, using the geometric mean of the
+two row counts. This targets \code{A} per row on average only for equal sizes.
+Default is \code{10}. Explicit calibration takes priority over \code{MaxDist}.}
 
-\item{AveMatchNumberPerAlias_network}{Numeric; target average number of matches per
-alias for network-based candidate selection. Default is \code{2}.}
+\item{AveMatchNumberPerAlias_network}{Target count multiplier for each input
+versus the directory using the same geometric formula. Default is \code{2}.}
 
 \item{DistanceMeasure}{Character; algorithm for computing pairwise string distances.
 Options include \code{"osa"}, \code{"jaccard"}, \code{"jw"}, or \code{"ml"} for embedding-based distance.

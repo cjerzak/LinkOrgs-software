@@ -13,8 +13,12 @@
 #'   the column specified by `by.y`.
 #' @param by.x Column name in `x` to use for matching. Only used when `mode = "discrete"`.
 #' @param by.y Column name in `y` to use for matching. Only used when `mode = "discrete"`.
-#' @param AveMatchNumberPerAlias Target average number of matches per observation.
-#'   Used to calibrate the distance threshold. Default is 5.
+#' @param AveMatchNumberPerAlias Target count multiplier `A`. The approximate
+#'   total is `A * sqrt(nrow(x) * nrow(y))`, using the geometric mean of the
+#'   two row counts. This targets `A` per row on average only for equal sizes.
+#'   Default is `5`. The type-7 quantile probability is capped at 1.
+#'   Tied values, the minimum threshold of `1e-6`, and sampling can raise or
+#'   lower the number of returned pairs relative to this target.
 #' @param qgram The q-gram size for string distance calculation. Only used when
 #'   `mode = "discrete"`. Default is 2.
 #' @param DistanceMeasure The string distance measure to use. Only used when

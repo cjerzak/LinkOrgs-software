@@ -19,3 +19,11 @@ test_that("F3: short names and missing names have different calibration semantic
     expect_equal(threshold,0.5)
   }
 })
+
+test_that("F4: unequal sides retain the geometric target", {
+  x <- matrix(0,1L,1L)
+  y <- matrix(1:9,9L,1L)
+  threshold <- GetCalibratedDistThres(x,y,AveMatchNumberPerAlias=2,ReturnProgress=FALSE)
+  expect_equal(threshold,as.numeric(quantile(1:9,2/sqrt(1*9),type=7)))
+  expect_equal(sum(1:9 <= threshold),6L)
+})
