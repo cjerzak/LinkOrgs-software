@@ -10,3 +10,5 @@
   nonempty blocks. Small tables can be matched on large machines.
 * F11. Index every full character window, including those after position 100.
 * F8. Removing the one-sided 5% cutoff makes candidate selection symmetric.
+* F3. Calibrate on every finite pair in the sampled cross product. The
+  old candidate filter systematically lowered the estimated threshold.

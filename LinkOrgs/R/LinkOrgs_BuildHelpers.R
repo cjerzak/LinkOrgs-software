@@ -259,3 +259,13 @@ NA2ColMean <- function(data_){
   for(i in 1:ncol(data_)) { data_[is.na(data_[,i]), i] <- mean(data_[,i], na.rm = TRUE) }
   return(data_)
 }
+
+# One query against a vector. With q greater than both lengths, stringdist
+# 0.9.17 can give NaN after a nonempty comparison in the same call. Specify
+# the two-empty-set case directly so the order of y cannot change a hit.
+alias_distances <- function(x, y, method, q) {
+  if (method == "jaccard" && !is.na(x) && nchar(x) < q) {
+    return(as.numeric(nchar(y) >= q))
+  }
+  stringdist::stringdist(x, y, method = method, q = q, nthread = 1L)
+}

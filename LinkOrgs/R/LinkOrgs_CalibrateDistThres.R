@@ -1,7 +1,8 @@
 #' GetCalibratedDistThres
 #'
 #' Calibrates a distance threshold based on a target average number of matches per alias.
-#' Samples pairwise distances from a subset of observations to determine the threshold
+#' Samples up to 1,000 rows without replacement from each input and uses all
+#' finite distances in their Cartesian product to determine the threshold
 #' that would yield approximately the desired number of matches.
 #'
 #' @param x Input data. For `mode = "euclidean"`: an embedding matrix where rows are observations
@@ -63,20 +64,19 @@ GetCalibratedDistThres <- function(x = NULL, y = NULL,
   }
 
   if(mode == "discrete"){
-    DistMat <- pDistMatch_discrete(x = x[cal_x_indices, , drop = FALSE], by.x = by.x,
-                                   y = y[cal_y_indices, , drop = FALSE], by.y = by.y,
-                                   qgram = qgram, DistanceMeasure = DistanceMeasure,
-                                   MaxDist = Inf,
-                                   ReturnProgress = ReturnProgress,
-                                   nCores = 1L)
+    # Calibration needs the entire sample distribution, including pairs
+    # that candidate pruning would exclude at a small matching threshold.
+    a <- as.character(x[[by.x]][cal_x_indices])
+    b <- as.character(y[[by.y]][cal_y_indices])
+    dist_values <- unlist(lapply(a, alias_distances, y = b, method = DistanceMeasure,
+                                 q = qgram), use.names = FALSE)
+  } else {
+    dist_values <- DistMat$stringdist
   }
 
-  # Handle case where DistMat is NULL or has no rows
-  if(is.null(DistMat) || !is.data.frame(DistMat)){
-    DistMat <- data.frame(ix = integer(0), iy = integer(0), stringdist = numeric(0))
-  }
-
-  IMPLIED_MATCH_DIST_THRES <- Inf; if(nrow(DistMat) > 0){
+  dist_values <- dist_values[is.finite(dist_values)]
+  IMPLIED_MATCH_DIST_THRES <- Inf
+  if(length(dist_values) > 0){
     # then,calculate the implied quantile needed to generate a specific # of matches,
     # for the full inner-joined dataset
     log_NPossibleMatches <- log(nrow(y)) + log(nrow(x))
@@ -87,15 +87,9 @@ GetCalibratedDistThres <- function(x = NULL, y = NULL,
     ImpliedQuantile <- exp(log_AveMatchesPerObs_times_NObs - log_NPossibleMatches)
 
     #get implied distance thres from random sample of distances
-    dist_values <- DistMat[,"stringdist"]
-    dist_values <- dist_values[is.finite(dist_values)]
-    if(length(dist_values) > 0){
-      IMPLIED_MATCH_DIST_THRES <- mean(abs(quantile(dist_values, probs = min(1,ImpliedQuantile), na.rm = TRUE)))
-      if(is.na(IMPLIED_MATCH_DIST_THRES)){
-        IMPLIED_MATCH_DIST_THRES <- Inf
-      }
-      if(IMPLIED_MATCH_DIST_THRES < 1e-6){IMPLIED_MATCH_DIST_THRES <- 1e-6}
-    }
+    threshold <- quantile(dist_values, probs = min(1, ImpliedQuantile),
+                          type = 7, names = FALSE)
+    IMPLIED_MATCH_DIST_THRES <- max(1e-6, abs(threshold))
   }
   print2( sprintf("Calibrated accept match dist threshold: %.6f", IMPLIED_MATCH_DIST_THRES),
           quiet = !isTRUE(ReturnProgress) )

@@ -58,6 +58,7 @@ A numeric value representing the calibrated distance threshold.
 }
 \description{
 Calibrates a distance threshold based on a target average number of matches per alias.
-Samples pairwise distances from a subset of observations to determine the threshold
+Samples up to 1,000 rows without replacement from each input and uses all
+finite distances in their Cartesian product to determine the threshold
 that would yield approximately the desired number of matches.
 }
