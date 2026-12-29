@@ -187,21 +187,25 @@ LinkOrgsNetworkDirectory <- function(algorithm, url, cache_dir = LinkOrgsCacheDi
 
 f2n <- function(.){as.numeric(as.character(.))}
 
-trigram_index <- function(phrase, phrasename = 'phrase.no', openBrowser = F){
-  DT <- data.table(phrase, phrase.no = 1:length(phrase))
-  t <- DT[, .(phrase, phrase.no, phrase.length = nchar(phrase))][
-    data.table(start_pos = 1:100),
-    .(phrase, phrase.no, start_pos),
-    on = "phrase.length>=start_pos",
-    nomatch = 0, allow.cartesian = T][
-      order(phrase.no)]
-  t[, end_pos := pmin(start_pos + 2, nchar(phrase))]
-  directory_trigrams <- t[start_pos == 1 | start_pos + 2 == end_pos,
-                          .(trigram = substr(phrase, start_pos, end_pos),
-                            phrase.no)]
-  setkey(directory_trigrams, trigram)
-  colnames(directory_trigrams) <- c("trigram", phrasename)
-  return(directory_trigrams)
+# Generate exactly the valid starting positions, including those past 100.
+# The row component distinguishes repeated names on either side of a join.
+gram_index <- function(phrase, q) {
+  phrase <- as.character(phrase)
+  counts <- pmax.int(0L, nchar(phrase) - q + 1L)
+  valid <- which(counts > 0L)
+  rows <- rep.int(valid, counts[valid])
+  starts <- sequence(counts[valid])
+  data.table(gram = substring(phrase[rows], starts, starts + q - 1L), row = rows)
+}
+
+trigram_index <- function(phrase, phrasename = "phrase.no", openBrowser = FALSE) {
+  index <- gram_index(phrase, 3L)
+  # Preserve the historical first token for short, nonempty names.
+  short <- which(nchar(phrase) %in% 1:2)
+  if (length(short)) index <- rbind(index, data.table(gram=as.character(phrase[short]),row=short))
+  setnames(index, c("trigram", phrasename))
+  setkeyv(index, "trigram")
+  index
 }
 
 inf20 <- function(ze){ if(is.infinite(ze)){ze<-0};ze}
@@ -254,4 +258,46 @@ LinkOrgsEmptyDataFrame <- function(cols = character(0)){
 NA2ColMean <- function(data_){
   for(i in 1:ncol(data_)) { data_[is.na(data_[,i]), i] <- mean(data_[,i], na.rm = TRUE) }
   return(data_)
+}
+
+# One query against a vector. With q greater than both lengths, stringdist
+# 0.9.17 can give NaN after a nonempty comparison in the same call. Specify
+# the two-empty-set case directly so the order of y cannot change a hit.
+alias_distances <- function(x, y, method, q) {
+  if (method == "jaccard" && !is.na(x) && nchar(x) < q) {
+    return(as.numeric(nchar(y) >= q))
+  }
+  stringdist::stringdist(x, y, method = method, q = q, nthread = 1L)
+}
+
+preprocess_aliases <- function(keys, lower, punctuation, spaces) {
+  keys <- as.character(keys)
+  if (lower) keys <- tolower(keys)
+  if (punctuation) keys <- stringr::str_replace_all(keys, "\\p{P}", "")
+  if (spaces) keys <- stringr::str_replace_all(keys, "\\s+", " ")
+  keys
+}
+
+# Bind by the original integer row positions. Determine suffixes from the
+# input schemas, never from equality of the particular matched values.
+bind_match_rows <- function(x, y, ix, iy, scores, shared_key = NULL) {
+  left <- as.data.frame(x)[ix, , drop=FALSE]
+  right <- as.data.frame(y)[iy, , drop=FALSE]
+  ln <- names(left)
+  rn <- names(right)
+  shared <- intersect(ln,rn)
+  left_conflict <- ln %in% c(setdiff(shared,shared_key),names(scores))
+  right_conflict <- rn %in% c(shared,names(scores))
+  ln[left_conflict] <- paste0(ln[left_conflict], ".x")
+  rn[right_conflict] <- paste0(rn[right_conflict], ".y")
+  # Reserve the score names and the shared right key first, even when a
+  # source already contains a literal suffix or diagnostic column.
+  proposed <- c(ln,rn)
+  priority <- c(rep(FALSE,length(ln)), names(right) %in% shared_key)
+  idx <- order(!priority,c(left_conflict,right_conflict))
+  unique_names <- make.unique(c(names(scores),proposed[idx]))
+  proposed[idx] <- unique_names[ncol(scores)+seq_along(proposed)]
+  names(left) <- proposed[seq_along(ln)]
+  names(right) <- proposed[length(ln)+seq_along(rn)]
+  data.frame(left,right,scores,check.names=FALSE,row.names=NULL)
 }

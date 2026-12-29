@@ -64,9 +64,37 @@ y <- data.frame(org = c("Apple", "Microsoft Corporation"))
 
 # Link organizations using fuzzy matching
 result <- LinkOrgs(x = x, y = y, by.x = "org", by.y = "org",
-                   algorithm = "fuzzy", AveMatchNumberPerAlias = 2)
+                   algorithm = "fuzzy", MaxDist = 0.6)
 print(result)
 ```
+
+Read `org` and `org.y` side by side to see the two original names. A
+matching pair of input rows appears once. Repeated names keep their
+associated observations, including multiple years in a panel. Overlapping
+non-key columns receive `.x` and `.y` suffixes.
+
+### Using distances in 0.02
+
+* `MaxDist` is inclusive. Setting it explicitly disables the implicit
+  calibration target. If you supply both, a non-NULL
+  `AveMatchNumberPerAlias` takes priority. The corresponding network
+  parameters work the same way.
+* Jaccard compares sets of character windows of length `qgram` (default 2).
+  Two names shorter than that length have empty sets and distance zero.
+  Missing names are excluded. A threshold of 1 admits every defined
+  Jaccard distance, which can produce a very large table.
+* The default distance for embeddings is the root mean square of the
+  coordinate differences. To migrate a previous R cutoff in ordinary
+  Euclidean units, use `old_cutoff / sqrt(ncol(embedx))`. The default
+  calculation runs in R. To opt into the JAX backend with 64-bit support,
+  set `options(LinkOrgs.use_jax = TRUE)`.
+* For a network match, `stringdist` gives the direct distance and
+  `stringdist2network` gives the best weighted path. Each path uses the
+  larger of the two closest admitted links to one community, multiplied
+  by `RelThresNetwork` (default 1.5). The lowest available score is
+  `minDist`. A missing score is `NA`.
+
+See the [release notes](LinkOrgs/NEWS.md) for other changes.
 
 ## Tutorial
 After installing the package, let's get some experience with it in an example. 
@@ -83,7 +111,14 @@ y <- data.frame("orgnames_y"=y_orgnames)
 ```
 After creating these synthetic datasets, we're now ready to merge them. We can do this in a number of ways. See the paper listed in the reference for information about which may be most useful for your merge task.  
 
-First, we'll try a merge using parallelized fast fuzzy matching via `LinkOrgs::LinkOrgs`. A key hyperparameter is `AveMatchNumberPerAlias`, which controls the number of matches per alias (in practice, we calibrate this with an initial random sampling step, the exact matched dataset size won't be a perfect multiple of `AveMatchNumberPerAlias`). Here, we set `AveMatchNumberPerAlias = 10` so that all observations in this small dataset are potentially matched against all others for illustration purposes. 
+The fuzzy matcher calibrates a threshold with up to 1,000 sampled rows
+from each side. Setting `AveMatchNumberPerAlias = A` targets approximately
+`A * sqrt(nrow(x) * nrow(y))` direct matches in total, capped at the full
+cross product. For 100 rows against 900, `A = 2` targets 600 pairs, an
+average of 6 per left row and 2/3 per right row. The averages coincide for
+equal input sizes. Sampling, ties and the minimum threshold of `1e-6` can
+change the count. Network matching calibrates each side against the
+directory separately and can add further pairs.
 ``` 
 # perform merge using (parallelized) fast fuzzy matching
 # LinkOrgs::LinkOrgs can be readily used for non-organizational name matches 

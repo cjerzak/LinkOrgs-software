@@ -49,7 +49,7 @@ distances greater than this threshold are excluded. Default is \code{0.20}.}
 \item{ReturnProgress}{Logical; if \code{TRUE}, progress information is available (currently
 disabled). Default is \code{TRUE}.}
 
-\item{nCores}{Integer; number of CPU cores for parallel processing. Default is \code{NULL}
+\item{nCores}{Positive integer upper bound on workers. Small inputs use fewer workers. Default is \code{NULL}
 (uses single core).}
 
 \item{ReturnMaxDistThreshold}{Logical; if \code{TRUE}, returns the distance threshold used.
@@ -66,17 +66,17 @@ Returns an empty data frame if no matches are found below \code{MaxDist}.
 }
 \description{
 Computes pairwise string distances between organization names in two data frames
-using discrete distance measures (e.g., Jaccard, OSA, Jaro-Winkler). Uses trigram
+using discrete distance measures (e.g., Jaccard, OSA, Jaro-Winkler). Uses q-gram
 indexing for efficient candidate filtering and parallel processing for speed.
 }
 \details{
-This function uses a two-stage approach for efficient matching:
-\enumerate{
-\item \strong{Trigram indexing}: Builds an index of character trigrams for each name,
-then filters candidate pairs to those sharing at least 5\% of trigrams.
-\item \strong{Distance computation}: Computes exact string distances only for filtered
-candidates, returning pairs with distances at or below \code{MaxDist}.
-}
+For Jaccard thresholds below one, use an index of shared
+character windows of length \code{qgram}. At thresholds up to one half,
+any match must share at least half of the distinct query windows.
+Short names are compared directly.
+Two empty sets of windows have distance zero. For other metrics or a
+threshold of one or greater, compare every pair. Missing names are excluded.
+\code{MaxDist = Inf} or \code{NULL} returns all pairs with a defined distance.
 
 The function automatically swaps \code{x} and \code{y} if \code{y} has fewer rows than \code{x}
 for more efficient parallelization.

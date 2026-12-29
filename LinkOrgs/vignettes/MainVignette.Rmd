@@ -64,7 +64,7 @@ library(LinkOrgs)
 The main workhorse function for linking two datasets by organization names is `LinkOrgs()`. It provides multiple methods under the hood:
 
 - **Fuzzy String Distance:** For example, Jaccard or other stringdist measures.
-- **ML:** A neural model that transforms each organization name into an embedding, then uses Euclidean distances to find matches.
+- **ML:** A neural model that transforms each organization name into an embedding, then uses normalized Euclidean distances to find matches.
 - **Network-based:** Markov or Bipartite-based matching using a LinkedIn-derived directory of aliases.
 - **Network + ML:** A combination of ML embeddings and network-based approaches, accessed with `algorithm = "bipartite"` or `"markov"` and `DistanceMeasure = "ml"`.
 - **Transfer:** A text-model transfer representation approach using the `text` package.
@@ -109,7 +109,7 @@ linkedOrgs_ml <- LinkOrgs(x = x,
                           y = y,
                           by.x = "orgnames_x",
                           by.y = "orgnames_y",
-                          MaxDist = 2.0,  # Euclidean distance in embedding space
+                          MaxDist = 2.0,  # Root mean squared coordinate difference
                           algorithm = "ml",
                           conda_env = "LinkOrgsEnv",
                           conda_env_required = T)

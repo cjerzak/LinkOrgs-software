@@ -12,21 +12,28 @@
 #'   respectively. Rows correspond to observations and columns to embedding dimensions.
 #'   These are typically produced by the ML backend (see [LinkOrgs()] with `algorithm = "ml"`).
 #' @param embedDistMetric Optional custom distance metric function for computing distances
-#'   between embeddings. If `NULL`, Euclidean distance is used.
-#' @param MaxDist Numeric; maximum allowed Euclidean distance between matched embeddings.
+#'   between embeddings. If `NULL`, normalized Euclidean distance is used.
+#' @param MaxDist Numeric; maximum allowed normalized Euclidean distance between matched embeddings.
 #'   Pairs with distances greater than this threshold are excluded. If
 #'   `AveMatchNumberPerAlias` is specified, it takes priority.
-#' @param AveMatchNumberPerAlias Numeric; target average number of matches per alias.
-#'   If specified, automatically calibrates `MaxDist` using [GetCalibratedDistThres()].
+#' @param AveMatchNumberPerAlias Target count multiplier `A`. The approximate
+#'   total is `A * sqrt(nrow(x) * nrow(y))`, using the geometric mean of the
+#'   two row counts. This targets `A` per row on average only for equal sizes.
+#'   Default is `NULL`, which disables calibration. See [GetCalibratedDistThres()].
 #' @param ReturnProgress Logical; if `TRUE`, allows progress output from lower-level
 #'   matching helpers. Default is `TRUE`.
 #' @param ... Additional arguments (currently unused).
 #'
 #' @return A data frame containing matched records from `x` and `y`, with columns from
-#'   both data frames (suffixed with `.x` and `.y` respectively) and a `stringdist`
-#'   column indicating the Euclidean distance between each matched pair's embeddings.
+#'   both data frames, including one-column inputs (overlaps receive `.x` and `.y`) and a `stringdist`
+#'   column indicating the normalized Euclidean distance between each matched pair's embeddings.
 #'
-#' @details This function is typically used internally by [LinkOrgs()] when
+#' @details The default metric is the root mean squared coordinate difference.
+#'   Divide a threshold in ordinary Euclidean units by the square root of the
+#'   embedding dimension. Custom distance functions retain their own units
+#'   and receive the same query and candidate sides during calibration.
+#'
+#' This function is typically used internally by [LinkOrgs()] when
 #'   `algorithm = "ml"` or `DistanceMeasure = "ml"`. It computes Euclidean distances
 #'   between embedding vectors rather than string distances.
 #'
@@ -66,8 +73,8 @@ pFuzzyMatch_euclidean <- function(
     ...
 ){
   if(!is.null(AveMatchNumberPerAlias)){
-    MaxDist <- GetCalibratedDistThres(x = embedy,
-                                      y = embedx,
+    MaxDist <- GetCalibratedDistThres(x = embedx,
+                                      y = embedy,
                                       AveMatchNumberPerAlias = AveMatchNumberPerAlias,
                                       embedDistMetric = embedDistMetric,
                                       ReturnProgress = ReturnProgress,
@@ -78,9 +85,5 @@ pFuzzyMatch_euclidean <- function(
                                     MaxDist = MaxDist,
                                     embedDistMetric = embedDistMetric,
                                     ReturnProgress = ReturnProgress)
-  colnames(y) <- paste(colnames(y), '.y', sep = "")
-  colnames(x) <- paste(colnames(x), '.x', sep = "")
-  z <- as.data.frame( cbind( x[z_indices[,"ix"],], y[z_indices[,"iy"],] ) )
-  z$stringdist <- z_indices[,"stringdist"]
-  gc(); return( DeconflictNames( z ) )
+  bind_match_rows(x, y, z_indices$ix, z_indices$iy, z_indices["stringdist"])
 }

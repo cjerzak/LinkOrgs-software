@@ -31,8 +31,12 @@ the column specified by \code{by.y}.}
 
 \item{by.y}{Column name in \code{y} to use for matching. Only used when \code{mode = "discrete"}.}
 
-\item{AveMatchNumberPerAlias}{Target average number of matches per observation.
-Used to calibrate the distance threshold. Default is 5.}
+\item{AveMatchNumberPerAlias}{Target count multiplier \code{A}. The approximate
+total is \code{A * sqrt(nrow(x) * nrow(y))}, using the geometric mean of the
+two row counts. This targets \code{A} per row on average only for equal sizes.
+Default is \code{5}. The type-7 quantile probability is capped at 1.
+Tied values, the minimum threshold of \code{1e-6}, and sampling can raise or
+lower the number of returned pairs relative to this target.}
 
 \item{qgram}{The q-gram size for string distance calculation. Only used when
 \code{mode = "discrete"}. Default is 2.}
@@ -58,6 +62,7 @@ A numeric value representing the calibrated distance threshold.
 }
 \description{
 Calibrates a distance threshold based on a target average number of matches per alias.
-Samples pairwise distances from a subset of observations to determine the threshold
+Samples up to 1,000 rows without replacement from each input and uses all
+finite distances in their Cartesian product to determine the threshold
 that would yield approximately the desired number of matches.
 }

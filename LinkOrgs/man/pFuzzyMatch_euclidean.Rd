@@ -30,14 +30,16 @@ These are typically produced by the ML backend (see \code{\link[=LinkOrgs]{LinkO
 \item{by.y}{Character string; column name in \code{y} containing organization names.}
 
 \item{embedDistMetric}{Optional custom distance metric function for computing distances
-between embeddings. If \code{NULL}, Euclidean distance is used.}
+between embeddings. If \code{NULL}, normalized Euclidean distance is used.}
 
-\item{MaxDist}{Numeric; maximum allowed Euclidean distance between matched embeddings.
+\item{MaxDist}{Numeric; maximum allowed normalized Euclidean distance between matched embeddings.
 Pairs with distances greater than this threshold are excluded. If
 \code{AveMatchNumberPerAlias} is specified, it takes priority.}
 
-\item{AveMatchNumberPerAlias}{Numeric; target average number of matches per alias.
-If specified, automatically calibrates \code{MaxDist} using \code{\link[=GetCalibratedDistThres]{GetCalibratedDistThres()}}.}
+\item{AveMatchNumberPerAlias}{Target count multiplier \code{A}. The approximate
+total is \code{A * sqrt(nrow(x) * nrow(y))}, using the geometric mean of the
+two row counts. This targets \code{A} per row on average only for equal sizes.
+Default is \code{NULL}, which disables calibration. See \code{\link[=GetCalibratedDistThres]{GetCalibratedDistThres()}}.}
 
 \item{ReturnProgress}{Logical; if \code{TRUE}, allows progress output from lower-level
 matching helpers. Default is \code{TRUE}.}
@@ -46,8 +48,8 @@ matching helpers. Default is \code{TRUE}.}
 }
 \value{
 A data frame containing matched records from \code{x} and \code{y}, with columns from
-both data frames (suffixed with \code{.x} and \code{.y} respectively) and a \code{stringdist}
-column indicating the Euclidean distance between each matched pair's embeddings.
+both data frames, including one-column inputs (overlaps receive \code{.x} and \code{.y}) and a \code{stringdist}
+column indicating the normalized Euclidean distance between each matched pair's embeddings.
 }
 \description{
 Performs fuzzy matching between two data frames using Euclidean distance on
@@ -55,6 +57,11 @@ pre-computed embeddings. This is a wrapper around \code{\link[=pDistMatch_euclid
 that returns the merged data frame with matched records.
 }
 \details{
+The default metric is the root mean squared coordinate difference.
+Divide a threshold in ordinary Euclidean units by the square root of the
+embedding dimension. Custom distance functions retain their own units
+and receive the same query and candidate sides during calibration.
+
 This function is typically used internally by \code{\link[=LinkOrgs]{LinkOrgs()}} when
 \code{algorithm = "ml"} or \code{DistanceMeasure = "ml"}. It computes Euclidean distances
 between embedding vectors rather than string distances.

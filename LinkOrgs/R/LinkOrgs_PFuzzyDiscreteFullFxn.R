@@ -18,8 +18,10 @@
 #' @param DistanceMeasure Character; algorithm for computing pairwise string distances.
 #'   Options include `"jaccard"`, `"osa"`, `"jw"`. See `?stringdist::stringdist` for
 #'   all options. Default is `"jaccard"`.
-#' @param AveMatchNumberPerAlias Numeric; target average number of matches per alias.
-#'   If specified, automatically calibrates `MaxDist` using [GetCalibratedDistThres()].
+#' @param AveMatchNumberPerAlias Target count multiplier `A`. The approximate
+#'   total is `A * sqrt(nrow(x) * nrow(y))`, using the geometric mean of the
+#'   two row counts. This targets `A` per row on average only for equal sizes.
+#'   Default is `NULL`, which disables calibration. See [GetCalibratedDistThres()].
 #' @param nCores Integer; number of CPU cores for parallel processing. Default is `NULL`
 #'   (uses single core).
 #' @param ReturnProgress Logical; if `TRUE`, allows progress output from lower-level
@@ -27,12 +29,11 @@
 #' @param ... Additional arguments (currently unused).
 #'
 #' @return A data frame containing matched records from `x` and `y`, with columns from
-#'   both data frames (suffixed with `.x` and `.y` respectively) and a `stringdist`
+#'   both data frames, including one-column inputs (overlaps receive `.x` and `.y`) and a `stringdist`
 #'   column indicating the distance between each matched pair.
 #'
-#' @details This function uses trigram indexing to efficiently filter candidate matches
-#'   before computing exact string distances. This approach significantly speeds up
-#'   matching for large datasets.
+#' @details Candidate indexing is used only when shared q-grams are
+#' required for a match. See [pDistMatch_discrete()] for details.
 #'
 #' @examples
 #' # Create synthetic data
@@ -81,9 +82,5 @@ pFuzzyMatch_discrete <- function(
                                    MaxDist = MaxDist, 
                                    ReturnProgress = ReturnProgress,
                                    nCores = nCores)
-  colnames(y) <- paste(colnames(y), '.y', sep = "")
-  colnames(x) <- paste(colnames(x), '.x', sep = "")
-  z <- as.data.frame( cbind( x[z_indices[,"ix"],], y[z_indices[,"iy"],] ) )
-  z$stringdist <- z_indices[,"stringdist"]
-  gc(); return( DeconflictNames( z  ) )
+  bind_match_rows(x, y, z_indices$ix, z_indices$iy, z_indices["stringdist"])
 }

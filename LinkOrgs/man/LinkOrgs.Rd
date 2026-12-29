@@ -46,11 +46,18 @@ See \code{?base::merge} for more details regarding syntax.}
 
 \item{embedx, embedy}{Optional pre-computed embedding matrices. If provided, these will
 be used instead of computing embeddings from names. Rows correspond to observations
-and columns to embedding dimensions.}
+and columns to embedding dimensions. Supply both matrices together.
+For network algorithms, the matrices supply direct distances. Directory
+matching uses the selected string distance unless \code{DistanceMeasure = "ml"}.
+In that case the matrices must share the coordinate system of the
+directory embeddings for \code{ml_version}. Reading the compressed directory
+embeddings with \code{data.table::fread()} may require the R.utils package.}
 
 \item{embedDistMetric}{Optional custom distance metric function for embedding-based
 matching. It receives one embedding as a column-shaped object and the transposed
-candidate embedding matrix, and returns one numeric distance per candidate.}
+candidate embedding matrix, and returns one numeric distance per candidate.
+The default is root mean squared coordinate difference (Euclidean distance
+divided by the square root of the dimension). See \code{\link[=pDistMatch_euclidean]{pDistMatch_euclidean()}}.}
 
 \item{algorithm}{Character; specifies which algorithm should be used. Options are
 \code{"fuzzy"}, \code{"ml"}, \code{"bipartite"}, \code{"markov"}, and \code{"transfer"}. Default is \code{"ml"},
@@ -81,17 +88,21 @@ Default is \code{TRUE}.}
 Default is \code{TRUE}.}
 
 \item{MaxDist}{Numeric; maximum allowed distance between two matched strings.
-If \code{AveMatchNumberPerAlias} is specified, it takes priority over this parameter.}
+Supplying a cutoff disables automatic calibration unless a non-NULL
+\code{AveMatchNumberPerAlias} is also explicitly supplied.}
 
 \item{MaxDist_network}{Numeric; maximum allowed distance for network-based matching
-when using \code{algorithm = "bipartite"} or \code{"markov"}.}
+when using \code{algorithm = "bipartite"} or \code{"markov"}. Supplying this cutoff
+disables automatic network calibration unless a non-NULL
+\code{AveMatchNumberPerAlias_network} is also explicitly supplied.}
 
-\item{AveMatchNumberPerAlias}{Numeric; target average number of matches per alias.
-Used to automatically calibrate \code{MaxDist}. Takes priority over \code{MaxDist} if both
-are specified. Default is \code{10}.}
+\item{AveMatchNumberPerAlias}{Target count multiplier \code{A}. The approximate
+total is \code{A * sqrt(nrow(x) * nrow(y))}, using the geometric mean of the
+two row counts. This targets \code{A} per row on average only for equal sizes.
+Default is \code{10}. Explicit calibration takes priority over \code{MaxDist}.}
 
-\item{AveMatchNumberPerAlias_network}{Numeric; target average number of matches per
-alias for network-based candidate selection. Default is \code{2}.}
+\item{AveMatchNumberPerAlias_network}{Target count multiplier for each input
+versus the directory using the same geometric formula. Default is \code{2}.}
 
 \item{DistanceMeasure}{Character; algorithm for computing pairwise string distances.
 Options include \code{"osa"}, \code{"jaccard"}, \code{"jw"}, or \code{"ml"} for embedding-based distance.
@@ -135,13 +146,29 @@ Implements the organizational record linkage algorithms of Libgober and Jerzak (
 using half-a-billion open-collaborated records.
 }
 \details{
+Each matching pair of input rows is returned once. Repeated names
+retain all associated records, including repeated years in panel data.
+When the keys share a name, the left key keeps its name and the right
+key receives a \code{.y} suffix. Both original values are retained.
+Other overlapping columns and input columns that collide with scores
+receive \code{.x} and \code{.y} suffixes, with numeric suffixes as needed.
+
 \code{LinkOrgs} automatically processes the name text for each dataset
 (specified by \code{by} or \code{by.x} and \code{by.y}). Text preprocessing includes:
 \itemize{
 \item \strong{Case normalization}: Set \code{ToLower = FALSE} to preserve case sensitivity.
-\item \strong{Space normalization}: Set \code{NormalizeSpaces = FALSE} to preserve whitespace.
 \item \strong{Punctuation removal}: Set \code{RemovePunctuation = FALSE} to preserve punctuation.
+\item \strong{Space normalization}: After punctuation removal, replace each run of
+whitespace with one space. Set \code{NormalizeSpaces = FALSE} to preserve it.
 }
+
+All distinct alias-community links participate. For each shared community,
+combine the closest admitted distance on each side by taking the larger
+distance and multiplying it by \code{RelThresNetwork}. The smallest available
+score across communities and the direct match is returned as \code{minDist}.
+The columns \code{stringdist} and \code{stringdist2network} give the direct and
+weighted network distances. An unavailable score is \code{NA}. With diagnostics,
+the two component distances for the selected community are unweighted.
 
 To use combined machine learning and network methods, set \code{algorithm} to
 \code{"bipartite"} or \code{"markov"}, and \code{DistanceMeasure} to \code{"ml"}.
