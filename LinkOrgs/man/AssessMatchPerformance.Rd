@@ -51,6 +51,10 @@ TP, FP, and FN).}
 Computes match performance metrics (true/false positive and true/false negative rates)
 by comparing predicted matches against a ground-truth dataset.
 }
+\details{
+The product of the distinct key counts is computed in double
+precision. All integers up to \code{2^53} are representable exactly.
+}
 \examples{
 # Create synthetic data
 x_orgnames <- c("apple", "oracle", "enron inc.", "mcdonalds corporation")

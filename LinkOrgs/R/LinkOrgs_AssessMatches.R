@@ -17,6 +17,9 @@
 #'   Defaults to `by` if not specified.
 #' @param openBrowser Logical; if `TRUE`, opens browser for debugging. Default is `FALSE`.
 #'
+#' @details The product of the distinct key counts is computed in double
+#'   precision. All integers up to `2^53` are representable exactly.
+#'
 #' @return A named numeric vector with the following elements:
 #' \describe{
 #'   \item{TruePositives}{Number of matches in `z` that are also in `z_true`.}
@@ -61,7 +64,7 @@ AssessMatchPerformance <- function(x, y, z, z_true, by, by.x = by, by.y = by, op
   if(openBrowser==T){browser()}
   `%fin%` <- function(x, table) {fmatch(x, table, nomatch = 0L) > 0L}
   x <- as.matrix(x);y <- as.matrix(y);z <- as.matrix(z);z_true <- as.matrix(z_true);
-  totalCombs <- length( unique(x[,by.x]) ) * length( unique(y[,by.y]) )
+  totalCombs <- as.double(length(unique(x[,by.x]))) * length(unique(y[,by.y]))
   ResultsMatrix <- c(matrix(0, nrow = 1, ncol = 5))
   names(ResultsMatrix) <- c("TruePositives",
                             "FalsePositives",

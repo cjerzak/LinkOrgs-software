@@ -194,8 +194,8 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
 
   if(!(DistanceMeasure %in% c("ml", "transfer")) && !is.null(x) && !is.null(y)){
     if(is.null(nCores)){
-      nCores <- ifelse(nrow(x)*nrow(y) > 500,
-                       yes = max(c(1L,parallel::detectCores() - 2L)),
+      nCores <- ifelse(as.double(nrow(x)) * nrow(y) > 500,
+                       yes = max(1L, parallel::detectCores() - 2L, na.rm=TRUE),
                        no = 1L)
     }
     # Respect CRAN check limits (usually 2 cores max during R CMD check)

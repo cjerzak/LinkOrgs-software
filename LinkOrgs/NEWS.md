@@ -29,3 +29,5 @@
   `sqrt(dimension)`. R is the default even after loading an ML model.
   Use `options(LinkOrgs.use_jax = TRUE)` for JAX with 64-bit support.
   Custom metrics retain their units and argument order.
+* F14. Promote table counts before multiplication. Large cross products
+  no longer overflow 32-bit integers in core selection or assessment.
