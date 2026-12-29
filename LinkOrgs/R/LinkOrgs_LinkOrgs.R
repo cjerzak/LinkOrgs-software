@@ -80,6 +80,11 @@
 #' - **Space normalization**: Set `NormalizeSpaces = FALSE` to preserve whitespace.
 #' - **Punctuation removal**: Set `RemovePunctuation = FALSE` to preserve punctuation.
 #'
+#' All distinct alias-community links participate. For each shared community,
+#' combine the closest admitted distance on each side by taking the larger
+#' distance and multiplying it by `RelThresNetwork`. The smallest available
+#' score across communities and the direct match is returned as `minDist`.
+#'
 #' To use combined machine learning and network methods, set `algorithm` to
 #' `"bipartite"` or `"markov"`, and `DistanceMeasure` to `"ml"`.
 #'
@@ -464,20 +469,12 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
                                                  url = NetworkURL,
                                                  cache_dir = DownloadFolder,
                                                  quiet = !isTRUE(ReturnProgress))
-        load(sprintf("%s/%s/LinkIt_directory_%s_trigrams.Rdata",
-                     DirectoryLoc,
-                     ifelse(algorithm == "bipartite", yes = "directory_data_bipartite_thresh40", no = "directory_data_markov"),
-                     algorithm))
         load(sprintf("%s/%s/LinkIt_directory_%s.Rdata",
                      DirectoryLoc,
                      ifelse(algorithm == "bipartite", yes = "directory_data_bipartite_thresh40", no = "directory_data_markov"),
                      algorithm) )
   
         directory <- data.table::as.data.table(directory)
-        directory_trigrams <- data.table::as.data.table(directory_trigrams)
-        if(ToLower == T){ directory_trigrams$trigram <- tolower(directory_trigrams$trigram) }
-        directory_trigrams <- directory_trigrams[!duplicated(paste(directory_trigrams$trigram,
-                                    directory_trigrams$alias_id,collapse="_")),]
         print2( sprintf("Directory size: %i aliases",nrow( directory )  )); gc()
   
         if( !algorithm %in% c("ml", "transfer", "deezymatch" ) ){
@@ -572,21 +569,15 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
 
   #drop duplicates after pre-process
   if(algorithm %in% c("markov","bipartite")){
-    keepAliases <- which(  !duplicated(directory$alias_name) & trimws(directory$alias_name) != '' )
+    # Keep every distinct normalized alias-community link. Aligned
+    # embeddings must follow the same row selection as the directory.
+    keepAliases <- which(!is.na(directory$alias_name) & trimws(directory$alias_name) != "" &
+                         !is.na(directory$canonical_id) &
+                         !duplicated(directory, by = c("alias_name", "canonical_id")))
     if(DistanceMeasure == "ml"){
-      linkedIn_embeddings <- linkedIn_embeddings[keepAliases,]
+      linkedIn_embeddings <- linkedIn_embeddings[keepAliases, , drop = FALSE]
     }
-    directory <- directory[keepAliases, ]
-
-    #get trigrams
-    directory_red <- directory[,c("alias_name","canonical_id")]
-    dir_tri_index <- trigram_index(as.character(directory_red$alias_name),"dir.row")
-    x_tri_index  <- trigram_index(x[[by.x]],"the.row")
-    y_tri_index  <- trigram_index(y[[by.y]],'the.row')
-
-    #drop components of the big corpus which don't share any trigrams with any entries in {x,y}
-    tmp <- unique(c(unique(as.character(x_tri_index[, trigram])), unique(as.character(y_tri_index[, trigram]))))
-    dir_tri_index <- dir_tri_index[trigram %fin% tmp, ]; rm(tmp); setkey(dir_tri_index, trigram)
+    directory_red <- directory[keepAliases, c("alias_name", "canonical_id")]
   }
 
   #specify ID_match for the exact/fuzzy matching

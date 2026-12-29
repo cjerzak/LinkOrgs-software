@@ -146,6 +146,11 @@ retain all associated records, including repeated years in panel data.
 \item \strong{Punctuation removal}: Set \code{RemovePunctuation = FALSE} to preserve punctuation.
 }
 
+All distinct alias-community links participate. For each shared community,
+combine the closest admitted distance on each side by taking the larger
+distance and multiplying it by \code{RelThresNetwork}. The smallest available
+score across communities and the direct match is returned as \code{minDist}.
+
 To use combined machine learning and network methods, set \code{algorithm} to
 \code{"bipartite"} or \code{"markov"}, and \code{DistanceMeasure} to \code{"ml"}.
 
