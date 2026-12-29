@@ -187,21 +187,25 @@ LinkOrgsNetworkDirectory <- function(algorithm, url, cache_dir = LinkOrgsCacheDi
 
 f2n <- function(.){as.numeric(as.character(.))}
 
-trigram_index <- function(phrase, phrasename = 'phrase.no', openBrowser = F){
-  DT <- data.table(phrase, phrase.no = 1:length(phrase))
-  t <- DT[, .(phrase, phrase.no, phrase.length = nchar(phrase))][
-    data.table(start_pos = 1:100),
-    .(phrase, phrase.no, start_pos),
-    on = "phrase.length>=start_pos",
-    nomatch = 0, allow.cartesian = T][
-      order(phrase.no)]
-  t[, end_pos := pmin(start_pos + 2, nchar(phrase))]
-  directory_trigrams <- t[start_pos == 1 | start_pos + 2 == end_pos,
-                          .(trigram = substr(phrase, start_pos, end_pos),
-                            phrase.no)]
-  setkey(directory_trigrams, trigram)
-  colnames(directory_trigrams) <- c("trigram", phrasename)
-  return(directory_trigrams)
+# Generate exactly the valid starting positions, including those past 100.
+# The row component distinguishes repeated names on either side of a join.
+gram_index <- function(phrase, q) {
+  phrase <- as.character(phrase)
+  counts <- pmax.int(0L, nchar(phrase) - q + 1L)
+  valid <- which(counts > 0L)
+  rows <- rep.int(valid, counts[valid])
+  starts <- sequence(counts[valid])
+  data.table(gram = substring(phrase[rows], starts, starts + q - 1L), row = rows)
+}
+
+trigram_index <- function(phrase, phrasename = "phrase.no", openBrowser = FALSE) {
+  index <- gram_index(phrase, 3L)
+  # Preserve the historical first token for short, nonempty names.
+  short <- which(nchar(phrase) %in% 1:2)
+  if (length(short)) index <- rbind(index, data.table(gram=as.character(phrase[short]),row=short))
+  setnames(index, c("trigram", phrasename))
+  setkeyv(index, "trigram")
+  index
 }
 
 inf20 <- function(ze){ if(is.infinite(ze)){ze<-0};ze}
