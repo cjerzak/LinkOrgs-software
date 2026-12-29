@@ -4,3 +4,5 @@
   either side keep their associated observations as in an inner join.
 * F13. Ambiguous processed aliases now retain every distinct community.
   The closest available route determines the score.
+* F12. Apply the check-time worker limit before partitioning the input so
+  that every row is processed exactly once.

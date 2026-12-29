@@ -112,6 +112,12 @@ pDistMatch_discrete <- function(x, y, by = NULL, by.x = NULL, by.y = NULL, embed
 
   # start pdist calc
   {
+    # Respect CRAN check limits (usually 2 cores max during R CMD check)
+    chk <- tolower(Sys.getenv("_R_CHECK_LIMIT_CORES_", ""))
+    if (nzchar(chk) && chk == "true") {
+      nCores <- min(nCores, 2L)
+    }
+
     n_iters <- nrow(x)
     # For small datasets, use single core
     if(n_iters <= 50){
@@ -151,12 +157,6 @@ pDistMatch_discrete <- function(x, y, by = NULL, by.x = NULL, by.y = NULL, embed
       return( my_matched_inner )
     }
 
-    # Respect CRAN check limits (usually 2 cores max during R CMD check)
-    chk <- tolower(Sys.getenv("_R_CHECK_LIMIT_CORES_", ""))
-    if (nzchar(chk) && chk == "true") {
-      nCores <- min(nCores, 2L)
-    }
-
     # Use sequential or parallel execution based on nCores
     if(nCores == 1L){
       # Sequential execution - no cluster needed
@@ -164,20 +164,8 @@ pDistMatch_discrete <- function(x, y, by = NULL, by.x = NULL, by.y = NULL, embed
     } else {
       # Parallel execution - register cluster
       cl <- parallel::makeCluster(nCores)
-      doParallel::registerDoParallel(cl)
-      on.exit(try(parallel::stopCluster(cl), silent = TRUE), add = TRUE)
-
-      Export <- c("split_list_x", "DistanceMeasure", "qgram", "nCores", "ReturnProgress",
-                  "x_tri_index", "y_tri_index", "MaxDist",
-                  "x", "by.x", "y", "by.y", "worker_fn")
-      NoExport <- c(ls(), ls(parent.env(environment())), ls(globalenv()))
-      NoExport <- NoExport[!NoExport %in% Export]
-      loop_ <- foreach::foreach(outer_ix = 1:nCores,
-                       .export = Export,
-                       .noexport = NoExport
-                       ) %dopar% {
-        worker_fn(outer_ix)
-      }
+      on.exit(parallel::stopCluster(cl), add = TRUE)
+      loop_ <- parallel::parLapply(cl, seq_len(nCores), worker_fn)
     }
     myMatched <- do.call(rbind, loop_)
     # Handle empty results
