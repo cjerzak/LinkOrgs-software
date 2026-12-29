@@ -33,5 +33,8 @@ F18	maximum returned distance	0.92	0.1
 F19	discrete wrapper names	V1 V2 stringdist	a b stringdist
 F19	embedding wrapper names	V1 V2 stringdist	a b stringdist
 F20	precomputed embeddings and bipartite	object 'directory' not found	working path or explicit validation
+F21	network score for two positive 1/8 legs	0	0.1875
+F22	pairs after calibration with a directional metric	9	6
+F24	timeout and absent quiet setting after matching	1200 / 0	27 / 1
 extra	true positives for colliding pair labels	2	3
 extra	empty q-gram sets in a batch vs alone	NaN	0

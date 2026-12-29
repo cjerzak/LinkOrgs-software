@@ -121,6 +121,9 @@ record("extra","true positives for colliding pair labels",counts[["TruePositives
 batched <- stringdist::stringdist(c("abc","ab"),"a",q=3,method="jaccard",nthread=1L)
 single <- stringdist::stringdist("ab","a",q=3,method="jaccard",nthread=1L)
 record("extra","empty q-gram sets in a batch vs alone",as.character(batched[2]),single)
+record("F21","network score for two positive 1/8 legs",original_route()$minDist,1.5/8)
+record("F22","pairs after calibration with a directional metric",nrow(directional_case()),6)
+record("F24","timeout and absent quiet setting after matching",paste(option_case(),collapse=" / "),"27 / 1")
 m <- embedding_case()
 r <- distances(m$x,m$y)
 jax <- reticulate::import("jax")
@@ -132,6 +135,6 @@ record("F5","54 pairs at threshold 1.4 before / after JAX imports",
 record("F5","same ranking in binary16 and R",identical(order(r),order(j)),"real arithmetic only")
 record("F5","JAX distance at coordinate difference 300",distances(matrix(300,1,2),matrix(0,1,2)),300)
 out <- do.call(rbind,observations)
-stopifnot(all(paste0("F",1:20) %in% out$id))
-out <- out[order(match(out$id,paste0("F",1:20))),]
+stopifnot(all(paste0("F",c(1:22,24)) %in% out$id))
+out <- out[order(match(out$id,paste0("F",1:24))),]
 write.table(out,commandArgs(TRUE)[[1]],quote=FALSE,sep="\t",row.names=FALSE)
