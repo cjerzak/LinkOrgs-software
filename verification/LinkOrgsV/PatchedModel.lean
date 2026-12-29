@@ -136,15 +136,36 @@ row pairs from the raw and directory matchers. -/
 def hits (xs ys : List ℕ) (keep : ℕ × ℕ → Bool) : List (ℕ × ℕ) :=
   xs.flatMap fun i => (ys.filter fun j => keep (i,j)).map (Prod.mk i)
 
-/-- LinkOrgs.R 578–602, BuildHelpers.R 283–304. The full join has one row
+/-- LinkOrgs.R 578–604, BuildHelpers.R 283–303. The full join has one row
 per pair. Model its key support independently of output sort order. -/
 def joined (xs ys : List ℕ) (direct network : ℕ × ℕ → Bool) : List (ℕ × ℕ) :=
   (hits xs ys direct ++ hits xs ys network).dedup
 
-/-- BuildHelpers.R 283–304. Restore each source observation by integer
+/-- BuildHelpers.R 283–303. Restore each source observation by integer
 position. Keep the indices in the model for checking multiplicity. -/
 def bindRows {α β : Type} (x : ℕ → α) (y : ℕ → β) (pairs : List (ℕ × ℕ)) :
     List ((ℕ × ℕ) × (α × β)) :=
   pairs.map (fun ij => (ij, x ij.1, y ij.2))
+
+/-- LinkOrgs.R 525–534. In the string path each key is a valid processed
+alias. Keep the first occurrence of each alias–community pair. In the ML
+path the key denotes the original embedding row, so all valid rows enter. -/
+def directory {κ γ : Type} [DecidableEq κ] [DecidableEq γ]
+    (useVectors : Bool) (rows : List (κ × γ)) : List (κ × γ) :=
+  if useVectors then rows else rows.reverse.dedup.reverse
+
+/-- LinkOrgs.R 557–572. `score` represents the admitted similarity
+search for a fixed input row. Group before selecting the least distance. -/
+def groupScores {κ γ α : Type} [DecidableEq γ] (rows : List (κ × γ))
+    (score : κ → Option α) (community : γ) : List α :=
+  rows.filterMap fun edge => if edge.2 = community then score edge.1 else none
+
+/-- LinkOrgs.R 525–534, 557–581. Start at the list of valid links, before
+removing duplicate spellings. The community enumeration can have repeats. -/
+def directoryMatch {κ γ α : Type} [DecidableEq κ] [DecidableEq γ] [LinearOrder α]
+    (path : α → α → α) (useVectors : Bool) (rows : List (κ × γ))
+    (direct : Option α) (left right : κ → Option α) : Option α :=
+  let kept := directory useVectors rows
+  combine path direct (kept.map Prod.snd) (groupScores kept left) (groupScores kept right)
 
 end LinkOrgsV.Patched

@@ -3,34 +3,32 @@ module
 import Lean
 import all LinkOrgsV
 import all LinkOrgsV.Binary16
+import all LinkOrgsV.Binary64
 import all LinkOrgsV.Calibration
 import all LinkOrgsV.Chunks
-import all LinkOrgsV.Counterexamples
 import all LinkOrgsV.Corrected
+import all LinkOrgsV.Counterexamples
+import all LinkOrgsV.Counts
+import all LinkOrgsV.Directory
 import all LinkOrgsV.Embedding
-import all LinkOrgsV.PatchedModel
 import all LinkOrgsV.Equiv
 import all LinkOrgsV.Generated
 import all LinkOrgsV.Historical
+import all LinkOrgsV.Jaccard
+import all LinkOrgsV.Join
+import all LinkOrgsV.Matcher
 import all LinkOrgsV.Model
+import all LinkOrgsV.Network
+import all LinkOrgsV.NetworkSpec
+import all LinkOrgsV.Normalize
+import all LinkOrgsV.PatchedModel
 import all LinkOrgsV.Samples
+import all LinkOrgsV.Samples64
 import all LinkOrgsV.Spec
 import all LinkOrgsV.Theorems
-import all LinkOrgsV.Transfer
-
 import all LinkOrgsV.Threshold
-import all LinkOrgsV.Counts
+import all LinkOrgsV.Transfer
 import all LinkOrgsV.Workers
-
-import all LinkOrgsV.Jaccard
-import all LinkOrgsV.Matcher
-import all LinkOrgsV.NetworkSpec
-import all LinkOrgsV.Network
-import all LinkOrgsV.Normalize
-import all LinkOrgsV.Join
-
-import all LinkOrgsV.Binary64
-import all LinkOrgsV.Samples64
 
 /- Every declaration in the imported project, including private declarations,
 must use only the standard axioms. Require the headline results separately. -/
@@ -84,7 +82,9 @@ run_cmd do
       ``Patched.emitted_iff, ``Patched.order_independent, ``Patched.preprocess_idempotent,
       ``Patched.preprocess_no_repeated_spaces, ``Patched.join_eq_filter, ``Patched.bind_eq_source,
       ``Patched.repeated_rows, ``Patched.linkage_eq_filter,
-      ``Binary64.decoder_boundaries, ``Binary64.certificate_vs_exports] do
+      ``Binary64.decoder_boundaries, ``Binary64.certificate_vs_exports,
+      ``Patched.directory_preserves, ``Patched.all_aliases, ``Patched.directory_eq_spec,
+      ``Patched.directory_order, ``Patched.second_link_example] do
     unless seen.contains t do throwError "Missing theorem {t}"
   unless samples == 10 do throwError "Expected 10 binary16 observations, found {samples}"
   unless doubles == 30 do throwError "Expected 30 binary64 observations, found {doubles}"

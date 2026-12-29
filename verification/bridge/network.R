@@ -21,7 +21,7 @@ run <- function() {
   set.seed(584)
   words <- c("a", "aba","abc","aac","abcc","abcde","abcx","abxde","acb","abx","cc","zyx","东北")
   community <- c("g1","g2","a_b","104","1102")
-  rows <- answers <- classes <- joins <- keys <- character()
+  rows <- answers <- classes <- joins <- keys <- ungrouped <- character()
   for (round in 1:48) {
     directory <- data.frame(alias_name=c("aba","aba","abc","abc","abx","acb",sample(words,10,TRUE)),
         canonical_id=c("g1","g2","g1","g1","g2","104",sample(community,10,TRUE)))
@@ -70,12 +70,18 @@ run <- function() {
                   if (length(via)) z$stringdist2network[hit]==min(via) else is.na(z$stringdist2network[hit]))
       }
       rows <- c(rows,paste(twice,serialize_scores(d),paste(links,collapse=";"),sep="\t"))
+      # Separate end-to-end check, starting from the ungrouped directory.
+      alias <- match(directory$alias_name,words)
+      group <- match(directory$canonical_id,community)
+      edge <- paste(alias,group,ifelse(l[i,]<=leg,l[i,],"-"),ifelse(r[j,]<=leg,r[j,],"-"),sep=":")
+      ungrouped <- c(ungrouped,paste(twice,serialize_scores(d),paste(edge,collapse=";"),sep="\t"))
       answers <- c(answers,if (length(hit)) as.character(2*z$minDist[hit]) else "-")
     }
     stopifnot(nrow(z)==seen,if (is.null(out$z_Network)) paths==0 else nrow(out$z_Network)==paths)
   }
   stopifnot(length(unique(classes))==4L)
   print(table(classes))
+  writeLines(ungrouped,file.path(root,"directory-links.tsv"))
   writeLines(joins,file.path(root,"joins.tsv"))
   writeLines(keys,file.path(root,"join-answers.tsv"))
   writeLines(rows,file.path(root,"network.tsv"))

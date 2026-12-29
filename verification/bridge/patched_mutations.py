@@ -22,6 +22,8 @@ cases = [
     ("truth", "C", "truth.card - both", "t.length - both"),
     ("sample", "S", "ys.filterMap (dist i)", "ys.tail.filterMap (dist i)"),
     ("lostLeg", "N", "let y ← closest (right c)", "let y ← closest (left c)"),
+    ("oneCommunity", "D", "rows.reverse.dedup.reverse",
+     "rows.foldr (fun p (acc : List (κ × γ)) => if acc.any (fun edge => decide (edge.1 = p.1)) then acc else p :: acc) []"),
     ("firstOnly", "N", "communities.filterMap", "(communities.take 1).filterMap"),
     ("whitespace", "T", "spaces white false ((s.map lower).filter fun c => !punct c)",
      "(spaces white false (s.map lower)).filter fun c => !punct c"),

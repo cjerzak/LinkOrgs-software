@@ -1,6 +1,8 @@
 # Additional candidate cases for differential.R. Input encoding uses "-" for
 # an empty list. Network fixtures were generated independently by network.R.
 enc <- function(ns) if (length(ns)) collapse(ns) else "-"
+add(paste0("D\t",readLines(file.path(folder,"directory-links.tsv"))),
+    readLines(file.path(folder,"network-answers.tsv")))
 add(paste0("N\t",readLines(file.path(folder,"network.tsv"))),
     readLines(file.path(folder,"network-answers.tsv")))
 

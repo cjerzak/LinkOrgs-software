@@ -33,6 +33,16 @@ def network (r direct groups : String) : String := Id.run do
   let ans := Patched.combine (fun x y : Nat => r.toNat! * max x y) dir cs (·[0]!) (·[1]!)
   return (ans.map toString).getD "-"
 
+def fromDirectory (r d edges : String) : String := Id.run do
+  let dir := (nums d).head?.map (2 * ·)
+  let data := (edges.splitOn ";").map fun row => (row.splitOn ":").toArray
+  let keys := data.map fun v => (v[0]!.toNat!,v[1]!.toNat!)
+  let find := fun i k => ((data.find? (fun v => v[0]!.toNat! == k)).bind
+     fun v => (nums v[i]!).head?)
+  let ans := Patched.directoryMatch (fun x y : Nat => r.toNat! * max x y)
+    false keys dir (find (2:Nat)) (find (3:Nat))
+  return (ans.map toString).getD "-"
+
 def clean (raw lower punct white : String) : String := Id.run do
   let xs := (nums raw).map Char.ofNat
   let table := xs.zip ((nums lower).map Char.ofNat)
@@ -66,6 +76,7 @@ def process (s : String) : String :=
     let blocks := Patched.blocks n.toNat! req.toNat! (cap == "1")
     String.intercalate ";" (blocks.map serialize)
   | ["N", r, d, cs] => network r d cs
+  | ["D", r, d, edges] => fromDirectory r d edges
   | ["T", raw, lower, punct, white] => clean raw lower punct white
   | ["J", m, n, d, v, xs, ys] => joined m n d v xs ys
   | ["S", x, y] =>
