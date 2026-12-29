@@ -1,0 +1,49 @@
+module
+
+import Lean
+import all LinkOrgsV
+import all LinkOrgsV.Binary16
+import all LinkOrgsV.Calibration
+import all LinkOrgsV.Chunks
+import all LinkOrgsV.Counterexamples
+import all LinkOrgsV.Equiv
+import all LinkOrgsV.Generated
+import all LinkOrgsV.Model
+import all LinkOrgsV.Samples
+import all LinkOrgsV.Spec
+import all LinkOrgsV.Theorems
+import all LinkOrgsV.Transfer
+
+/- Every declaration in the imported project, including private declarations,
+must use only the standard axioms. Require the headline results separately. -/
+open Lean LinkOrgsV
+
+set_option maxHeartbeats 4000000 in
+run_cmd do
+  let env ← getEnv
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  let mut seen : NameSet := {}
+  let mut modules : Nat := 0
+  let mut statements : Nat := 0
+  let mut samples : Nat := 0
+  for name in env.header.moduleNames, data in env.header.moduleData do
+    unless (`LinkOrgsV).isPrefixOf name do continue
+    modules := modules + 1
+    for c in data.constants do
+      if c.isUnsafe then throwError "Unsafe declaration {c.name}"
+      for ax in ← collectAxioms c.name do
+        unless allowed.contains ax do throwError "Disallowed axiom {ax} in {c.name}"
+      if c.isTheorem && !c.name.isInternal then
+        seen := seen.insert c.name
+        statements := statements + 1
+        if name == `LinkOrgsV.Samples && c.name.toString.startsWith "LinkOrgsV.Binary16.observed_" then
+          samples := samples + 1
+  for t in [``colDists_eq_spec, ``exported_smoothing_bound, ``exported_same_order,
+      ``exported_rounding_bound, ``implied_quantile, ``accepted_count, ``filtered_target,
+      ``counts_correct, ``counts_total, ``Spec.fbeta_eq, ``count_no_overflow,
+      ``chunks_partition, ``baseline_chunks, ``parallel_eq_sequential, ``excess_workers,
+      ``matcher_sound, ``path_eq_spec, ``Counterexamples.filter_incomplete_q2,
+      ``Counterexamples.product_overflows, ``Binary16.certificate_sound] do
+    unless seen.contains t do throwError "Missing theorem {t}"
+  unless samples == 10 do throwError "Expected 10 binary16 observations, found {samples}"
+  logInfo m!"Axiom audit passed for {statements} theorems in {modules} modules including {samples} observations."

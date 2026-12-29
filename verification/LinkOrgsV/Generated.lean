@@ -24,10 +24,10 @@ def colDists {d n : ℕ} (x : Fin d → ℝ) (y : Fin d → Fin n → ℝ) :
 
 -- LinkOrgs_CalibrateDistThres.R 82-87  SHA-256 d257053c626b74e3af6e6413231a2136b6229554d86c685b2e5d36420e6043d5
 def probability (A nx ny : ℝ) : ℝ :=
-  let productLog := ((Real.log ny) + (Real.log nx))
-  let sizeLog := ((1 / 2) * ((Real.log nx) + (Real.log ny)))
-  let targetLog := ((Real.log A) + sizeLog)
-  let p := (Real.exp (targetLog - productLog))
+  let productLog : ℝ := ((Real.log ny) + (Real.log nx))
+  let sizeLog : ℝ := ((1 / 2) * ((Real.log nx) + (Real.log ny)))
+  let targetLog : ℝ := ((Real.log A) + sizeLog)
+  let p : ℝ := (Real.exp (targetLog - productLog))
   p
 
 -- LinkOrgs_AssessMatches.R 87  SHA-256 94d14b6b697e6059cd81b0c67e1cb4e2ad02a147b552caed6b11c78c36bd1bbd

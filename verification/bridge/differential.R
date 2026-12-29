@@ -13,7 +13,7 @@ add <- function(input, output) {
 short <- c("", "a","b","aa","aba","bab","ab","三菱","三菱商事","résumé","ΔΕΗ", NA_character_)
 long <- vapply(c(100:103,126),function(n) paste0(strrep("b",n-3),"xyz"),character(1))
 other <- c("xyz","zzzzzzzz","aba","café","company","☁️",NA_character_)
-sets <- list(c(short,long,short[4:6],"abcabc","aaaaa"),other)
+sets <- list(c(short,long,short[4:6],"abcabc","aaaaa","abaxx"),other)
 missing <- function(x) ifelse(is.na(x),"#NA",x)
 for (order in list(1:2,2:1)) {
   a <- sets[[order[1]]]

@@ -1,2 +1,3 @@
 module
-public import LinkOrgsV.Generated
+public import LinkOrgsV.Counterexamples
+public import LinkOrgsV.Samples

@@ -56,12 +56,10 @@ def restore (swapped : Bool) (i j : ℕ) : ℕ × ℕ := if swapped then (j,i) e
 
 /-- LinkOrgs.R 720–741. The extracted path score is applied only to
 network rows with evidence. A direct row contributes just its direct score. -/
-inductive Evidence (α : Type) where
-  | direct (d : α)
-  | community (x y : α)
+abbrev Evidence (α : Type) := Sum α (α × α)
 
 noncomputable def score (r : ℝ) : Evidence ℝ → ℝ
-  | .direct d => d
-  | .community x y => Baseline.pathScore r x y
+  | .inl d => d
+  | .inr (x,y) => Baseline.pathScore r x y
 
 end LinkOrgsV.Model

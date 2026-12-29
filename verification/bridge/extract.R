@@ -58,7 +58,7 @@ calibration <- function(f) {
   for (i in seq_along(original)) {
     node <- as.name(original[i])
     rhs <- arithmetic(assignment(f$body,node),leaves)
-    result <- c(result,sprintf("  let %s := %s",target[i],rhs))
+    result <- c(result,sprintf("  let %s : ℝ := %s",target[i],rhs))
     leaves <- c(leaves,list(list(node,target[i])))
   }
   c(result,"  p")
