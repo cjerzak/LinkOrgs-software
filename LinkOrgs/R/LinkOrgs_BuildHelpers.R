@@ -269,3 +269,11 @@ alias_distances <- function(x, y, method, q) {
   }
   stringdist::stringdist(x, y, method = method, q = q, nthread = 1L)
 }
+
+preprocess_aliases <- function(keys, lower, punctuation, spaces) {
+  keys <- as.character(keys)
+  if (lower) keys <- tolower(keys)
+  if (punctuation) keys <- stringr::str_replace_all(keys, "\\p{P}", "")
+  if (spaces) keys <- stringr::str_replace_all(keys, "\\s+", " ")
+  keys
+}

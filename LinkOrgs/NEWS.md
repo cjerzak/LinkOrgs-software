@@ -36,3 +36,5 @@
   containing delimiters remain distinct.
 * F17. Assessment rejects keys outside the input universe, with an error
   identifying the predictions or the reference table.
+* F10. Collapse whitespace after removing punctuation, using the same
+  normalization for both inputs and the directory.

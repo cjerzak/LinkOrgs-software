@@ -83,8 +83,9 @@
 #'   (specified by `by` or `by.x` and `by.y`). Text preprocessing includes:
 #'
 #' - **Case normalization**: Set `ToLower = FALSE` to preserve case sensitivity.
-#' - **Space normalization**: Set `NormalizeSpaces = FALSE` to preserve whitespace.
 #' - **Punctuation removal**: Set `RemovePunctuation = FALSE` to preserve punctuation.
+#' - **Space normalization**: After punctuation removal, replace each run of
+#'   whitespace with one space. Set `NormalizeSpaces = FALSE` to preserve it.
 #'
 #' All distinct alias-community links participate. For each shared community,
 #' combine the closest admitted distance on each side by taking the larger
@@ -545,32 +546,13 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
 
   print2("Pre-processing strings...")
   x <- as.data.table(x); y <- as.data.table(y)
-  if(ToLower == T){
-    for(it_ in c("x","y")){
-      eval(parse(text = sprintf('set(%s,NULL,by.%s,tolower(%s[[by.%s]]))', it_, it_, it_, it_)))
-    }
-
-    # methods use lower-cased text
-    if(algorithm %in% c("bipartite","markov")){
-      directory[["alias_name"]] <- tolower(directory[["alias_name"]] )
-    }
+  clean <- function(keys) {
+    preprocess_aliases(keys, ToLower, RemovePunctuation, NormalizeSpaces)
   }
-  if(NormalizeSpaces == T){
-    for(it_ in c("x","y")){
-      eval(parse(text = sprintf('set(%s,NULL,by.%s, stringr::str_replace_all( %s[[by.%s]], pattern="\\\\s+", replacement=" "))', it_, it_, it_, it_)))
-    }
-    if(algorithm %in% c("bipartite","markov")){
-      directory[["alias_name"]] <- stringr::str_replace_all(directory[["alias_name"]], pattern="\\s+", replacement = " ")
-    }
-  }
-  if(RemovePunctuation == T){
-    for(it_ in c("x","y")){
-      eval(parse(text = sprintf('set(%s,NULL,by.%s, stringr::str_replace_all(%s[[by.%s]],"\\\\p{P}",""))', it_, it_,it_, it_)))
-    }
-    if(algorithm %in% c("bipartite","markov")){
-      directory[["alias_name"]] <- stringr::str_replace_all(directory[["alias_name"]],"\\p{P}","")
-    }
-  }
+  set(x, NULL, by.x, clean(x[[by.x]]))
+  set(y, NULL, by.y, clean(y[[by.y]]))
+  if (algorithm %in% c("bipartite","markov"))
+    directory[["alias_name"]] <- clean(directory[["alias_name"]])
 
   #drop duplicates after pre-process
   if(algorithm %in% c("markov","bipartite")){

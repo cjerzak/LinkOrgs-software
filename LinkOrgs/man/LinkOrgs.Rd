@@ -148,8 +148,9 @@ retain all associated records, including repeated years in panel data.
 (specified by \code{by} or \code{by.x} and \code{by.y}). Text preprocessing includes:
 \itemize{
 \item \strong{Case normalization}: Set \code{ToLower = FALSE} to preserve case sensitivity.
-\item \strong{Space normalization}: Set \code{NormalizeSpaces = FALSE} to preserve whitespace.
 \item \strong{Punctuation removal}: Set \code{RemovePunctuation = FALSE} to preserve punctuation.
+\item \strong{Space normalization}: After punctuation removal, replace each run of
+whitespace with one space. Set \code{NormalizeSpaces = FALSE} to preserve it.
 }
 
 All distinct alias-community links participate. For each shared community,
