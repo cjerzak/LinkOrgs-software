@@ -64,9 +64,37 @@ y <- data.frame(org = c("Apple", "Microsoft Corporation"))
 
 # Link organizations using fuzzy matching
 result <- LinkOrgs(x = x, y = y, by.x = "org", by.y = "org",
-                   algorithm = "fuzzy", AveMatchNumberPerAlias = 2)
+                   algorithm = "fuzzy", MaxDist = 0.6)
 print(result)
 ```
+
+Read `org` and `org.y` side by side to see the two original names. A
+matching pair of input rows appears once. Repeated names keep their
+associated observations, including multiple years in a panel. Overlapping
+non-key columns receive `.x` and `.y` suffixes.
+
+### Using distances in 0.02
+
+* `MaxDist` is inclusive. Setting it explicitly disables the implicit
+  calibration target. If you supply both, a non-NULL
+  `AveMatchNumberPerAlias` takes priority. The corresponding network
+  parameters work the same way.
+* Jaccard compares sets of character windows of length `qgram` (default 2).
+  Two names shorter than that length have empty sets and distance zero.
+  Missing names are excluded. A threshold of 1 admits every defined
+  Jaccard distance, which can produce a very large table.
+* The default distance for embeddings is the root mean square of the
+  coordinate differences. To migrate a previous R cutoff in ordinary
+  Euclidean units, use `old_cutoff / sqrt(ncol(embedx))`. The default
+  calculation runs in R. To opt into the JAX backend with 64-bit support,
+  set `options(LinkOrgs.use_jax = TRUE)`.
+* For a network match, `stringdist` gives the direct distance and
+  `stringdist2network` gives the best weighted path. Each path uses the
+  larger of the two closest admitted links to one community, multiplied
+  by `RelThresNetwork` (default 1.5). The lowest available score is
+  `minDist`. A missing score is `NA`.
+
+See the [release notes](LinkOrgs/NEWS.md) for other changes.
 
 ## Tutorial
 After installing the package, let's get some experience with it in an example. 
