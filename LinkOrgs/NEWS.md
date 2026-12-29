@@ -47,3 +47,7 @@
 * F21. Score each real network path before combining the results. Equal,
   positive directory distances no longer become a perfect match. Retain
   both the direct and best weighted network scores for the row pair.
+* F20. Precomputed embeddings now work with either network algorithm.
+  With a string metric the supplied embeddings are used for direct matching
+  and directory names for network links. With `DistanceMeasure = "ml"`
+  ensure the supplied coordinates use the directory model's embedding space.

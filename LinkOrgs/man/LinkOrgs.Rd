@@ -46,7 +46,12 @@ See \code{?base::merge} for more details regarding syntax.}
 
 \item{embedx, embedy}{Optional pre-computed embedding matrices. If provided, these will
 be used instead of computing embeddings from names. Rows correspond to observations
-and columns to embedding dimensions.}
+and columns to embedding dimensions. Supply both matrices together.
+For network algorithms, the matrices supply direct distances. Directory
+matching uses the selected string distance unless \code{DistanceMeasure = "ml"}.
+In that case the matrices must share the coordinate system of the
+directory embeddings for \code{ml_version}. Reading the compressed directory
+embeddings with \code{data.table::fread()} may require the R.utils package.}
 
 \item{embedDistMetric}{Optional custom distance metric function for embedding-based
 matching. It receives one embedding as a column-shaped object and the transposed

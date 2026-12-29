@@ -10,7 +10,12 @@
 #'   See `?base::merge` for more details regarding syntax.
 #' @param embedx,embedy Optional pre-computed embedding matrices. If provided, these will
 #'   be used instead of computing embeddings from names. Rows correspond to observations
-#'   and columns to embedding dimensions.
+#'   and columns to embedding dimensions. Supply both matrices together.
+#'   For network algorithms, the matrices supply direct distances. Directory
+#'   matching uses the selected string distance unless `DistanceMeasure = "ml"`.
+#'   In that case the matrices must share the coordinate system of the
+#'   directory embeddings for `ml_version`. Reading the compressed directory
+#'   embeddings with `data.table::fread()` may require the R.utils package.
 #' @param embedDistMetric Optional custom distance metric function for embedding-based
 #'   matching. It receives one embedding as a column-shaped object and the transposed
 #'   candidate embedding matrix, and returns one numeric distance per candidate.
@@ -216,17 +221,16 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
   # change timeout for long download of large-scale data objects
   options(timeout = max(60*20, getOption("timeout")))
 
-  # type checks
-  if(!is.null(embedx)){ 
+  if (xor(is.null(embedx),is.null(embedy)))
+    stop("Supply embedx and embedy together")
+  if (!is.null(embedx) && (is.null(x) || is.null(y) ||
+      !identical(nrow(embedx), nrow(x)) || !identical(nrow(embedy), nrow(y))))
+    stop("Each embedding matrix must have one row per corresponding input row")
+  z_Network <- linkedIn_embeddings <- NULL
+  DownloadFolder <- LinkOrgsCacheDir()
+  if (!is.null(embedx)) {
     pFuzzyMatchFxn_touse <- pFuzzyMatch_euclidean
-    z_Network <- linkedIn_embeddings <- NULL
-  }
-  if(is.null(embedx)){ 
-    z_Network <- linkedIn_embeddings <- embedx <- embedy <- NULL
-    DistanceMeasure <- tolower( as.character( DistanceMeasure ) )
-    algorithm <- tolower( as.character( algorithm ) )
-    DownloadFolder <- LinkOrgsCacheDir()
-    if(algorithm == "ml"){ DistanceMeasure <- "ml" }
+  } else {
     if(algorithm == "ml" | DistanceMeasure == "ml"){
         if(!is.null(python_executable)){
           reticulate::use_python(python_executable, required = conda_env_required)
@@ -468,71 +472,38 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
       if( algorithm == "transfer" | DistanceMeasure == "transfer" ){ pFuzzyMatchFxn_touse <- pFuzzyMatch_euclidean }
     }
   
-    if(algorithm %in% c("bipartite", "markov")){
-        # see https://techapple.net/2014/04/trick-obtain-direct-download-links-dropbox-files-dropbox-direct-link-maker-tool-cloudlinker/
-        if(algorithm == "bipartite"){ 
-          #NetworkURL <- "https://dl.dropboxusercontent.com/s/tq675xfnnxjea4d/directory_data_bipartite_thresh40.zip?dl=0" 
-          NetworkURL <- "https://huggingface.co/datasets/cjerzak/LinkOrgs_PackageSupport/resolve/main/directory_data_bipartite_thresh40.zip"
-        }
-        if(algorithm == "markov"){ 
-          #NetworkURL <- "https://dl.dropboxusercontent.com/s/ftt6ts6zrlnjqxp/directory_data_markov.zip?dl=0" 
-          NetworkURL <- "https://huggingface.co/datasets/cjerzak/LinkOrgs_PackageSupport/resolve/main/directory_data_markov.zip"
-        }
-        DirectoryLoc <- LinkOrgsNetworkDirectory(algorithm = algorithm,
-                                                 url = NetworkURL,
-                                                 cache_dir = DownloadFolder,
-                                                 quiet = !isTRUE(ReturnProgress))
-        load(sprintf("%s/%s/LinkIt_directory_%s.Rdata",
-                     DirectoryLoc,
-                     ifelse(algorithm == "bipartite", yes = "directory_data_bipartite_thresh40", no = "directory_data_markov"),
-                     algorithm) )
-  
-        directory <- data.table::as.data.table(directory)
-        print2( sprintf("Directory size: %i aliases",nrow( directory )  )); gc()
-  
-        if( !algorithm %in% c("ml", "transfer", "deezymatch" ) ){
-        if( !DistanceMeasure %in% c("ml", "transfer", "deezymatch" ) ){
-          pFuzzyMatchFxn_touse <- pFuzzyMatch_discrete
-        } }
-  
-        if(DistanceMeasure %in% c("ml")){
-          if(ml_version == "v0"){
-            if(algorithm == "bipartite"){ 
-              #EmbeddingsURL <- "https://www.dropbox.com/scl/fi/bnp5yxy7pgr6lqk5hd54n/Directory_LinkIt_bipartite_Embeddings_v0.csv.gz?rlkey=bvdzkkg544ujogzy82eyceezn&dl=0" 
-              EmbeddingsURL <- "https://huggingface.co/datasets/cjerzak/LinkOrgs_PackageSupport/resolve/main/Directory_LinkIt_bipartite_Embeddings_v0.csv.gz"
-            }
-            if(algorithm == "markov"){ 
-              #EmbeddingsURL <- "https://www.dropbox.com/scl/fi/i8f5n93sxqw7jfyg6u8h5/Directory_LinkIt_markov_Embeddings_v0.csv.gz?rlkey=qxslvzxz0kn4n57mvoodadxif&dl=0" 
-              EmbeddingsURL <- "https://huggingface.co/datasets/cjerzak/LinkOrgs_PackageSupport/resolve/main/Directory_LinkIt_markov_Embeddings_v0.csv.gz"
-            }
-          }
-          if(ml_version == "v1"){
-            if(algorithm == "bipartite"){ 
-              #EmbeddingsURL <- "https://www.dropbox.com/scl/fi/20j96htp1qr6hnvj721qc/Directory_LinkIt_bipartite_Embeddings_v1.csv.gz?rlkey=i9gekn7rmuhidvu6pysanta9b&dl=0" 
-              EmbeddingsURL <- "https://huggingface.co/datasets/cjerzak/LinkOrgs_PackageSupport/resolve/main/Directory_LinkIt_bipartite_Embeddings_v1.csv.gz"
-            }
-            if(algorithm == "markov"){ 
-              #EmbeddingsURL <- "https://www.dropbox.com/scl/fi/zkl7x6yfr19nszlyak900/Directory_LinkIt_markov_Embeddings_v1.csv.gz?rlkey=506dspvnakihl9szp3kb02u6m&dl=0" 
-              EmbeddingsURL <- "https://huggingface.co/datasets/cjerzak/LinkOrgs_PackageSupport/resolve/main/Directory_LinkIt_markov_Embeddings_v1.csv.gz"
-            }
-          }
-          
-          # Convert link if using Dropbox 
-          # EmbeddingsURL <- LinkOrgs::dropboxURL2downloadURL(EmbeddingsURL)
-  
-          EmbedddingsLoc <- sprintf("%s/Directory_LinkIt_%s_Embeddings_%s.csv.gz",
-                                    DownloadFolder, algorithm, ml_version)
-          if(!file.exists(EmbedddingsLoc)){
-            LinkOrgsDownload(EmbeddingsURL, destfile = EmbedddingsLoc, quiet = !isTRUE(ReturnProgress))
-          }
-          linkedIn_embeddings <- NA2ColMean(as.matrix(data.table::fread(EmbedddingsLoc, showProgress = isTRUE(ReturnProgress)))[,-1]); gc()
-          # print(  sort( sapply(ls(),function(x){object.size(get(x))}))  )
-        }
-    }
-    if(algorithm == "fuzzy"){ pFuzzyMatchFxn_touse <- pFuzzyMatch_discrete }
   }
-  # check object sizes
-  # print(  sort( sapply(ls(),function(x){object.size(get(x))}))  )
+
+  # Direct matching and directory matching can use different inputs. A
+  # caller may supply direct embeddings and still link by directory names.
+  if (is.null(embedx)) pFuzzyMatchFxn_touse <- pFuzzyMatch_discrete
+  if (algorithm %in% c("bipartite", "markov")) {
+    base_url <- "https://huggingface.co/datasets/cjerzak/LinkOrgs_PackageSupport/resolve/main"
+    subdir <- LinkOrgsNetworkSubdir(algorithm)
+    location <- LinkOrgsNetworkDirectory(algorithm, sprintf("%s/%s.zip",base_url,subdir),
+                                         cache_dir=DownloadFolder, quiet=!isTRUE(ReturnProgress))
+    stored <- new.env(parent=emptyenv())
+    load(file.path(location,subdir,sprintf("LinkIt_directory_%s.Rdata",algorithm)), envir=stored)
+    directory <- data.table::as.data.table(stored$directory)
+    print2(sprintf("Directory size: %i aliases",nrow(directory)))
+    network_match <- pFuzzyMatch_discrete
+    if (DistanceMeasure == "ml") {
+      network_match <- pFuzzyMatch_euclidean
+      file <- sprintf("Directory_LinkIt_%s_Embeddings_%s.csv.gz",algorithm,ml_version)
+      path <- file.path(DownloadFolder,file)
+      if (!file.exists(path)) {
+        if (!ml_version %in% c("v0","v1"))
+          stop("No directory embeddings configured for this ml_version")
+        LinkOrgsDownload(sprintf("%s/%s",base_url,file),destfile=path,quiet=!isTRUE(ReturnProgress))
+      }
+      # Discard the identifier before matrix coercion. Text identifiers
+      # must not turn every numeric coordinate into a string.
+      coords <- data.table::fread(path,drop=1L,showProgress=isTRUE(ReturnProgress))
+      if (nrow(coords) != nrow(directory))
+        stop("Expected one directory embedding for each of the original directory rows")
+      linkedIn_embeddings <- NA2ColMean(as.matrix(coords))
+    }
+  }
 
   # Keep arbitrary user columns out of internal matching and joins.
   original_x <- as.data.frame(x)
@@ -552,17 +523,17 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
   if (algorithm %in% c("bipartite","markov"))
     directory[["alias_name"]] <- clean(directory[["alias_name"]])
 
-  #drop duplicates after pre-process
-  if(algorithm %in% c("markov","bipartite")){
-    # Keep every distinct normalized alias-community link. Aligned
-    # embeddings must follow the same row selection as the directory.
-    keepAliases <- which(!is.na(directory$alias_name) & trimws(directory$alias_name) != "" &
-                         !is.na(directory$canonical_id) &
-                         !duplicated(directory, by = c("alias_name", "canonical_id")))
-    if(DistanceMeasure == "ml"){
-      linkedIn_embeddings <- linkedIn_embeddings[keepAliases, , drop = FALSE]
+  if (algorithm %in% c("markov","bipartite")) {
+    valid <- !is.na(directory$alias_name) & trimws(directory$alias_name) != "" &
+             !is.na(directory$canonical_id)
+    # Identical normalized names may still have distinct embeddings. Keep
+    # all those rows until the minimum for each community is chosen.
+    if (DistanceMeasure == "ml") {
+      linkedIn_embeddings <- linkedIn_embeddings[valid, , drop=FALSE]
+    } else {
+      valid <- valid & !duplicated(directory, by=c("alias_name","canonical_id"))
     }
-    directory_red <- directory[keepAliases, c("alias_name", "canonical_id")]
+    directory_red <- directory[which(valid), c("alias_name", "canonical_id")]
   }
 
   print2("Searching for matches in the raw name space...")
@@ -586,7 +557,7 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
       stop("RelThresNetwork must be a single finite nonnegative multiplier")
 
     directory_links <- function(input, key, embeddings, id, leg) {
-      links <- pFuzzyMatchFxn_touse(
+      links <- network_match(
         x=input, by.x=key, embedx=embeddings,
         y=directory_red, by.y="alias_name", embedy=linkedIn_embeddings,
         embedDistMetric=embedDistMetric, DistanceMeasure=DistanceMeasure,

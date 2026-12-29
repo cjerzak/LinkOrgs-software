@@ -72,3 +72,55 @@ test_that("F21: take the best community for each row pair and retain the direct 
   expect_error(network_link(x,y,cache,MaxDist=2,MaxDist_network=2,RelThresNetwork=-1),
                "nonnegative")
 })
+test_that("F20: supplied direct embeddings can be combined with directory names", {
+  cache <- tiny_directory(c("north ltd","south ltd"),c("A","A"))
+  on.exit(unlink(cache,recursive=TRUE),add=TRUE)
+  z <- network_link(data.frame(a="north ltd"),data.frame(b="south ltd"),cache,
+                    embedx=matrix(0,1,2),embedy=matrix(3,1,2),MaxDist=0,MaxDist_network=0)
+  expect_equal(nrow(z),1)
+  expect_equal(z$minDist,0)
+  expect_true(is.na(z$stringdist))
+})
+
+directory_vectors <- function(lines,path) {
+  # Exercise the compressed cache format when the optional reader is available.
+  if (requireNamespace("R.utils",quietly=TRUE)) {
+    out <- gzfile(path,"wt")
+    on.exit(close(out))
+    writeLines(lines,out)
+  } else {
+    writeLines(lines,path)
+  }
+}
+
+test_that("F20: precomputed ML distances use the matching directory embedding rows", {
+  cache <- tiny_directory(c("north","south"),c("A","A"))
+  on.exit(unlink(cache,recursive=TRUE),add=TRUE)
+  path <- file.path(cache,"Directory_LinkIt_markov_Embeddings_v1.csv.gz")
+  directory_vectors(c("id,d1,d2","north,0,0","south,3,3"),path)
+  run <- function() network_link(data.frame(a="query"),data.frame(b="other"),cache,
+                                DistanceMeasure="ml",embedx=matrix(0,1,2),embedy=matrix(3,1,2),
+                                MaxDist=0,MaxDist_network=0)
+  expect_equal(run()$minDist,0)
+  directory_vectors(c("id,d1,d2","north,0,0"),path)
+  expect_error(run(),"directory.*rows")
+})
+
+test_that("F20: require paired embeddings aligned with their input rows", {
+  run <- function(right) LinkOrgs(data.frame(a="north"),data.frame(b="south"),
+                                 by.x="a",by.y="b",algorithm="markov",embedx=matrix(0,1,2),
+                                 embedy=right,nCores=1,ReturnProgress=FALSE)
+  expect_error(run(NULL),"together")
+  expect_error(run(diag(2)),"row")
+})
+
+test_that("F20: distinct embeddings survive normalization of the same directory key", {
+  cache <- tiny_directory(c("North.","north","south"), c("A","A","A"))
+  on.exit(unlink(cache,recursive=TRUE),add=TRUE)
+  path <- file.path(cache,"Directory_LinkIt_markov_Embeddings_v1.csv.gz")
+  directory_vectors(c("row,d1,d2","1,10,10","2,0,0","3,3,3"), path)
+  got <- network_link(data.frame(a="query"),data.frame(b="other"),cache,
+                      DistanceMeasure="ml",embedx=matrix(0,1,2),embedy=matrix(3,1,2),
+                      MaxDist=0,MaxDist_network=0)
+  expect_equal(got$minDist,0)
+})
