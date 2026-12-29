@@ -8,6 +8,7 @@ import all LinkOrgsV.Chunks
 import all LinkOrgsV.Counterexamples
 import all LinkOrgsV.Equiv
 import all LinkOrgsV.Generated
+import all LinkOrgsV.Historical
 import all LinkOrgsV.Model
 import all LinkOrgsV.Samples
 import all LinkOrgsV.Spec
@@ -46,7 +47,8 @@ run_cmd do
       ``chunks_partition, ``baseline_chunks, ``parallel_eq_sequential, ``excess_workers,
       ``matcher_sound, ``path_eq_spec, ``Counterexamples.filter_incomplete_q2,
       ``Counterexamples.product_overflows, ``Binary16.certificate_sound,
-      ``Binary16.certificate_vs_export] do
+      ``Binary16.certificate_vs_export, ``Historical.assess_agrees,
+      ``Historical.discrete_sound, ``Historical.absent_columns] do
     unless seen.contains t do throwError "Missing theorem {t}"
   unless samples == 10 do throwError "Expected 10 binary16 observations, found {samples}"
   logInfo m!"Axiom audit passed for {statements} theorems in {modules} modules including {samples} observations."
