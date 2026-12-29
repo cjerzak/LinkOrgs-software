@@ -20,7 +20,10 @@
 #' @details Predictions and ground truth are each deduplicated by the two
 #'   key values. Each key pair counts once even for inputs with repeated
 #'   rows. With a shared key name, the column with a `.y` suffix supplies
-#'   the right key when present. Missing keys and a literal `"NA"` remain distinct.
+#'   the right key when present. Otherwise, if an original column name is
+#'   absent, the corresponding `.x` or `.y` column is used. Rename ambiguous
+#'   keys that also collide with a score or another literal suffixed column.
+#'   Missing keys and a literal `"NA"` remain distinct.
 #'   A key in either prediction or truth that is absent from its corresponding
 #'   input table is an error.
 #'   The product of the distinct key counts is computed in double
@@ -68,9 +71,14 @@ AssessMatchPerformance <- function(x, y, z, z_true, by, by.x = by, by.y = by, op
   totalCombs <- as.double(length(xkeys)) * length(ykeys)
   pairs <- function(tbl, name) {
     # Use separate fields. Any concatenation delimiter can occur in a name.
-    right <- if (identical(by.x,by.y) && paste0(by.y, ".y") %in% names(tbl))
-      paste0(by.y, ".y") else by.y
-    result <- unique(data.table(left_key=keys(tbl,by.x), right_key=keys(tbl,right)))
+    left <- by.x
+    right <- by.y
+    if (!left %in% names(tbl) && paste0(left, ".x") %in% names(tbl))
+      left <- paste0(left, ".x")
+    if ((identical(by.x,by.y) || !right %in% names(tbl)) &&
+        paste0(right, ".y") %in% names(tbl))
+      right <- paste0(right, ".y")
+    result <- unique(data.table(left_key=keys(tbl,left), right_key=keys(tbl,right)))
     if (!all(result$left_key %in% xkeys) || !all(result$right_key %in% ykeys))
       stop(sprintf("%s contains keys outside the input pair universe", name))
     result

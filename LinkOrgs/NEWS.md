@@ -53,3 +53,5 @@
   ensure the supplied coordinates use the directory model's embedding space.
 * F22. Pass the query and candidate matrices to user-supplied distances in
   the same order for threshold calibration and matching.
+* F23. Assessment recognizes matching columns with join suffixes when
+  either original name is absent, including output from both fuzzy wrappers.

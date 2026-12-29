@@ -55,7 +55,10 @@ by comparing predicted matches against a ground-truth dataset.
 Predictions and ground truth are each deduplicated by the two
 key values. Each key pair counts once even for inputs with repeated
 rows. With a shared key name, the column with a \code{.y} suffix supplies
-the right key when present. Missing keys and a literal \code{"NA"} remain distinct.
+the right key when present. Otherwise, if an original column name is
+absent, the corresponding \code{.x} or \code{.y} column is used. Rename ambiguous
+keys that also collide with a score or another literal suffixed column.
+Missing keys and a literal \code{"NA"} remain distinct.
 A key in either prediction or truth that is absent from its corresponding
 input table is an error.
 The product of the distinct key counts is computed in double
