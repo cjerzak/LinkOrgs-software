@@ -5,34 +5,46 @@ set -euo pipefail
 cd "$(dirname "$0")"
 base=7e33acddbc1ed84f1bcfd7bb54f1592f5a2dca17
 candidate=ef232a639cc1755827dbf9b1daf633a618b0637b
-workspace=$candidate
+run_skill=false
+run_check=false
+usage() {
+  echo 'Usage: ./verify.sh [--skill] [--check]'
+  echo '  --skill   Also run the original computation2lean self-test'
+  echo '  --check   Also build the candidate tarball and run R CMD check'
+}
+for opt in "$@"; do
+  case "$opt" in
+    --skill) run_skill=true ;;
+    --check) run_check=true ;;
+    -h|--help) usage; exit 0 ;;
+    *) usage >&2; exit 2 ;;
+  esac
+done
 export LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-4}" ELAN_TOOLCHAIN
 ELAN_TOOLCHAIN=$(cat lean-toolchain)
 export JAX_PLATFORMS=cpu JAX_ENABLE_COMPILATION_CACHE=false JAX_ENABLE_X64=false
 export PYTHONDONTWRITEBYTECODE=1 NOT_CRAN=true
 export PYTHON="${PYTHON:-.venv/bin/python}"
 export RETICULATE_PYTHON
-RETICULATE_PYTHON=$("$PYTHON" -c 'import sys; print(sys.executable)')
+RETICULATE_PYTHON=$("$PYTHON" -c 'import sys; print(sys.executable)') || {
+  echo 'Set PYTHON or prepare .venv as described in REPORT.md.' >&2
+  exit 1
+}
 export LANGUAGE=en
 mkdir -p .local
 work=$(mktemp -d "$PWD/.local/verify.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 export LINKORGS_CACHE_DIR="$work/cache"
 mkdir -p "$LINKORGS_CACHE_DIR"
-case "${1:-}" in
-  "") ;;
-  --skill) bridge/selftest.sh ;;
-  *) echo 'Usage: ./verify.sh [--skill]' >&2; exit 2 ;;
-esac
-
 # Run only on the pinned package. Reject tracked and untracked package drift.
-git -C .. diff --exit-code --stat "$workspace" -- LinkOrgs README.md
+git -C .. diff --exit-code --stat "$candidate" -- LinkOrgs README.md
 git -C .. ls-files --others --exclude-standard -- LinkOrgs README.md > "$work/extra"
 if [[ -s "$work/extra" ]]; then
   echo 'Untracked package inputs:' >&2
   cat "$work/extra" >&2
   exit 1
 fi
+if "$run_skill"; then bridge/selftest.sh; fi
 
 echo "Checking the Lean toolchain and dependencies"
 lean --version | grep -F 'version 4.37.1,'
@@ -101,3 +113,38 @@ Rscript --vanilla bridge/differential.R "$work/fixes" fixed
 Rscript --vanilla bridge/directory.R "$work/directory.tsv"
 diff -u evidence/directory.tsv "$work/directory.tsv"
 echo "All candidate package checks passed."
+
+# Build from a temporary copy after all source comparisons. Keep output,
+# R libraries and the generated PDF manual outside the checked-out package.
+if "$run_check"; then
+  echo "Building and checking the candidate source tarball"
+  mkdir -p "$work/package-check"
+  (
+    cd "$work/package-check"
+    R CMD build "$work/fixes/LinkOrgs" >build.log 2>&1 ||
+      { cat build.log >&2; exit 1; }
+    R CMD check LinkOrgs_0.02.tar.gz >check.log 2>&1 ||
+      { cat check.log >&2; exit 1; }
+    log=LinkOrgs.Rcheck/00check.log
+    status=$(grep '^Status:' "$log")
+    if [[ "$status" = 'Status: OK' ]]; then
+      echo "$status"
+    elif [[ "$status" = 'Status: 1 NOTE' ]] &&
+         grep -Fxq '* checking for portable file names ... NOTE' "$log"; then
+      # Accept only the two long, unchanged data paths present at baseline.
+      awk '/^Found the following non-portable file paths:/{p=1;next}
+           /^$/{p=0} p{sub(/^ +/,"");print}' "$log" | LC_ALL=C sort >observed
+      prefix=LinkOrgs/inst/extdata/Directory_bipartite/directory_data_bipartite_thresh40
+      printf '%s\n' "$prefix/LinkIt_directory_bipartite.Rdata" \
+                    "$prefix/LinkIt_directory_bipartite_trigrams.Rdata" >expected
+      diff -u expected observed
+      git -C "$OLDPWD/.." diff --exit-code "$base" "$candidate" -- "$prefix"
+      echo "$status for two pre-existing data paths"
+      cat observed
+    else
+      cat "$log" >&2
+      exit 1
+    fi
+  )
+fi
+echo "Verification complete."
