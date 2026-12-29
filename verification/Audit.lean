@@ -22,15 +22,17 @@ import all LinkOrgsV.Network
 import all LinkOrgsV.NetworkSpec
 import all LinkOrgsV.Normalize
 import all LinkOrgsV.PatchedModel
+import all LinkOrgsV.Paths
 import all LinkOrgsV.Samples
 import all LinkOrgsV.Samples64
 import all LinkOrgsV.Spec
+import all LinkOrgsV.StringLinkage
+import all LinkOrgsV.StringModel
 import all LinkOrgsV.Theorems
 import all LinkOrgsV.Threshold
+import all LinkOrgsV.Ties
 import all LinkOrgsV.Transfer
 import all LinkOrgsV.Workers
-
-import all LinkOrgsV.Ties
 
 /- Every declaration in the imported project, including private declarations,
 must use only the standard axioms. Require the headline results separately. -/
@@ -88,7 +90,20 @@ run_cmd do
       ``Patched.directory_preserves, ``Patched.all_aliases, ``Patched.directory_eq_spec,
       ``Patched.directory_order, ``Patched.second_link_example,
       ``Patched.sample_hit, ``Patched.sample_tie_count, ``Patched.tie_example,
-      ``Patched.floor_example] do
+      ``Patched.floor_example,
+      ``Spec.best_witnessed, ``Spec.witness_minimum, ``Patched.directory_minimum,
+      ``Patched.score_witness, ``Patched.StringSearch.mem_links, ``Patched.StringSearch.score_iff,
+      ``Patched.StringSearch.table_exact, ``Patched.StringSearch.table_complete, ``Patched.StringSearch.second_path,
+      ``Patched.matcher_exact, ``Patched.distance_eq_spec, ``Patched.oriented_eq,
+      ``Patched.block_size, ``Patched.sample_product, ``Corrected.implied_quantile,
+      ``Corrected.target, ``Corrected.symmetric, ``Corrected.identical,
+      ``Patched.product_example, ``Patched.positive_example, ``Patched.six_rows,
+      ``Patched.aba_bab, ``Patched.check_time_example, ``Patched.singleton_example,
+      ``Patched.target_example, ``Patched.punctuation_example, ``Patched.first_of_sorted,
+      ``Patched.closest_is_min, ``Patched.joined_size, ``Patched.indices_preserved,
+      ``fallback_eq_euclidean, ``Counterexamples.asymmetric_filter, ``Counterexamples.cap_after_partition,
+      ``Counterexamples.window_cap, ``Counterexamples.panel_projection, ``Counterexamples.too_many_workers,
+      ``Historical.empty_predictions, ``Historical.singleton_error, ``Historical.negative_count] do
     unless seen.contains t do throwError "Missing theorem {t}"
   unless samples == 10 do throwError "Expected 10 binary16 observations, found {samples}"
   unless doubles == 30 do throwError "Expected 30 binary64 observations, found {doubles}"

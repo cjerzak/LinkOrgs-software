@@ -13,8 +13,11 @@ public import LinkOrgsV.Network
 public import LinkOrgsV.NetworkSpec
 public import LinkOrgsV.Normalize
 public import LinkOrgsV.PatchedModel
+public import LinkOrgsV.Paths
 public import LinkOrgsV.Samples
 public import LinkOrgsV.Samples64
+public import LinkOrgsV.StringLinkage
+public import LinkOrgsV.StringModel
 public import LinkOrgsV.Threshold
-public import LinkOrgsV.Workers
 public import LinkOrgsV.Ties
+public import LinkOrgsV.Workers

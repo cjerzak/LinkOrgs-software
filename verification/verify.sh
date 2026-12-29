@@ -108,6 +108,8 @@ diff -u LinkOrgsV/Samples64.lean "$work/fixes/Samples64.lean"
 Rscript --vanilla bridge/quantiles.R "$work"
 Rscript --vanilla bridge/exhaustive.R
 Rscript --vanilla bridge/network.R "$work/fixes"
+Rscript --vanilla bridge/table.R "$work/fixes"
+diff -u evidence/table-cases.tsv "$work/fixes/table-cases.tsv"
 Rscript --vanilla bridge/differential.R "$work/fixes" fixed
 "$PYTHON" bridge/patched_mutations.py "$work/fixes"
 Rscript --vanilla bridge/directory.R "$work/directory.tsv"
