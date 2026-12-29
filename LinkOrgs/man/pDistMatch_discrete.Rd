@@ -71,7 +71,9 @@ indexing for efficient candidate filtering and parallel processing for speed.
 }
 \details{
 For Jaccard thresholds below one, use an index of shared
-character windows of length \code{qgram}. Short names are compared directly.
+character windows of length \code{qgram}. At thresholds up to one half,
+any match must share at least half of the distinct query windows.
+Short names are compared directly.
 Two empty sets of windows have distance zero. For other metrics or a
 threshold of one or greater, compare every pair. Missing names are excluded.
 \code{MaxDist = Inf} or \code{NULL} returns all pairs with a defined distance.

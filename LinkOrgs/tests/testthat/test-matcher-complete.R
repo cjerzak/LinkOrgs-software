@@ -28,3 +28,20 @@ test_that("F2: compare both table orders and several q values to individual stri
     expect_equal(z$stringdist,unname(gold[indices]))
   }
 })
+
+test_that("F2: the overlap bound includes the exact half boundary despite repeats", {
+  a <- c("abcd","abababab","aabbc","aba","a","","abccd",NA_character_)
+  b <- c("ab","aaac","aabbccdd","d","abc","abcd","",NA_character_)
+  for (q in 1:4) {
+    inds <- expand.grid(i=seq_along(a),j=seq_along(b))
+    gold <- mapply(function(i,j) stringdist::stringdist(a[i],b[j],method="jaccard",q=q,nthread=1L),
+                   inds$i,inds$j)
+    for (threshold in c(.49999,.5,.50001,.8)) {
+      z <- pDistMatch_discrete(data.frame(a),data.frame(b),by.x="a",by.y="b",
+                                qgram=q,MaxDist=threshold)
+      ids <- z$ix + length(a)*(z$iy-1)
+      expect_equal(sort(ids),which(gold <= threshold))
+      expect_equal(z$stringdist,unname(gold[ids]))
+    }
+  }
+})

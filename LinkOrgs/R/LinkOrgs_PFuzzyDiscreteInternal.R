@@ -34,7 +34,9 @@
 #' Returns an empty data frame if no matches are found below `MaxDist`.
 #'
 #' @details For Jaccard thresholds below one, use an index of shared
-#'   character windows of length `qgram`. Short names are compared directly.
+#'   character windows of length `qgram`. At thresholds up to one half,
+#'   any match must share at least half of the distinct query windows.
+#'   Short names are compared directly.
 #'   Two empty sets of windows have distance zero. For other metrics or a
 #'   threshold of one or greater, compare every pair. Missing names are excluded.
 #'   `MaxDist = Inf` or `NULL` returns all pairs with a defined distance.
@@ -148,7 +150,13 @@ match_block <- function(rows, a, b, index, method, q, limit) {
     } else {
       keys <- unique(index$tokens[[i]])
       hits <- unlist(index$postings[keys], use.names=FALSE)
-      ids <- sort(unique(c(index$short,hits)))
+      # Jaccard distance <= 1/2 requires at least half the query's
+      # distinct windows in the intersection. Counting repeated hits
+      # on the candidate side only overestimates that intersection.
+      need <- if (limit <= .5) ceiling(length(keys)/2) else 1L
+      counts <- tabulate(hits,nbins=length(b))
+      counts[index$short] <- need
+      ids <- which(counts >= need)
     }
     if (!length(ids)) return(NULL)
     d <- alias_distances(a[i], b[ids], method, q)
