@@ -18,6 +18,10 @@ import all LinkOrgsV.Spec
 import all LinkOrgsV.Theorems
 import all LinkOrgsV.Transfer
 
+import all LinkOrgsV.Threshold
+import all LinkOrgsV.Counts
+import all LinkOrgsV.Workers
+
 /- Every declaration in the imported project, including private declarations,
 must use only the standard axioms. Require the headline results separately. -/
 open Lean LinkOrgsV
@@ -53,7 +57,12 @@ run_cmd do
       ``Binary16.certificate_vs_export, ``Historical.assess_agrees,
       ``Historical.discrete_sound, ``Historical.absent_columns,
       ``Corrected.colDists_eq_spec, ``Corrected.rDist_eq_spec, ``Corrected.same_order,
-      ``threshold_conversion, ``backends_agree] do
+      ``threshold_conversion, ``backends_agree,
+      ``Patched.full_sample, ``Patched.number_sampled, ``Patched.calibrated_hits,
+      ``Patched.accepted_count, ``Patched.full_target, ``Patched.sample_target,
+      ``Patched.validKeys_iff, ``Patched.counts_correct, ``Patched.counts_total,
+      ``Patched.no_underflow, ``Patched.fbeta_eq, ``Patched.workers_bounds,
+      ``Patched.nonempty_blocks, ``Patched.chunks_partition, ``Patched.parallel_eq_sequential] do
     unless seen.contains t do throwError "Missing theorem {t}"
   unless samples == 10 do throwError "Expected 10 binary16 observations, found {samples}"
   logInfo m!"Axiom audit passed for {statements} theorems in {modules} modules including {samples} observations."
