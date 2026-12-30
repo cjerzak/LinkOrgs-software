@@ -10,9 +10,19 @@
 
 ## What is LinkOrgs?
 
-LinkOrgs can compare names directly or use information from half a billion
-LinkedIn records. For a first match, try `algorithm = "fuzzy"`. If you
-prefer a point-and-click interface, [open the online app](https://huggingface.co/spaces/cjerzak/LinkOrgs_Online/).
+It’s easy to recognize that “IBM” and “International Business Machines”
+refer to the same organization if you’re familiar with the company.
+But what if you’re working with thousands of organizations you’ve never
+heard of?
+
+LinkOrgs is an R package that helps you link datasets on organizations
+by drawing on how people describe their employers across half a billion
+LinkedIn records. Its network and machine learning algorithms use this
+information to identify potential matches even when organizational names
+bear little resemblance to one another.
+
+LinkOrgs also supports conventional fuzzy string matching and is
+available through a [point-and-click online app](https://huggingface.co/spaces/cjerzak/LinkOrgs_Online/).
 
 | `algorithm` | How it compares organizations | What you need after installation |
 | --- | --- | --- |
