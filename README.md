@@ -26,7 +26,7 @@ available through a [point-and-click online app](https://huggingface.co/spaces/c
 
 | `algorithm` | How it compares organizations | What you need after installation |
 | --- | --- | --- |
-| `"fuzzy"` | String distances, including Jaccard and Jaro–Winkler | Works offline |
+| `"fuzzy"` | String distances, including Jaccard and Jaro (`DistanceMeasure = "jw"`) | Works offline |
 | `"bipartite"` | Names and shared communities in the bipartite network | Works offline with string distances using the bundled directory |
 | `"markov"` | Names and shared communities in the Markov directory | Downloads the directory on first use |
 | `"ml"` (default) | Embeddings from a trained LinkOrgs model | [Set up the ML backend](#machine-learning-and-embeddings) and download model files on first use |
@@ -80,9 +80,14 @@ both inputs get `.x` and `.y` suffixes.
 
 ### Choosing a distance cutoff
 
-Use a fixed cutoff if you know how much variation to allow. If you have
-a rough target for the number of candidate pairs, you can
-[calibrate the cutoff](#calibrate-a-cutoff).
+How selective should you be when matching organizations? That depends in
+part on what you’ll do with the results. If you plan to review the pairs
+by hand, a more generous cutoff can help you catch matches you might
+otherwise miss. If you’ll use the matches directly in an analysis, a
+stricter cutoff can reduce the risk of linking unrelated organizations.
+
+If you know roughly how many pairs you can review, you can
+[calibrate the cutoff](#calibrate-a-cutoff) to target that number.
 
 * **Fixed cutoffs.** Set `MaxDist` for direct matches and `MaxDist_network`
   for links to a directory. An explicit cutoff disables the corresponding
@@ -132,33 +137,57 @@ change the count. In the [100 × 900 verification example](verification/REPORT.m
 
 ### Use network information
 
-Run this with the same `left` and `right` tables. To try the other directory,
-change `"bipartite"` to `"markov"`.
+Remember “IBM” and “International Business Machines”? The two names
+don’t share a single two-character sequence, so their Jaccard distance
+is 1. Let’s see what happens when we use the same cutoff as in the
+[quick start](#quick-start), first with spelling alone and then with
+the bundled network directory.
 
 ```r
-network <- LinkOrgs(
-  left, right, by.x = "name", by.y = "alias",
-  algorithm = "bipartite", AveMatchNumberPerAlias = 1,
-  MaxDist_network = 0.1, ReturnProgress = FALSE
+library(LinkOrgs)
+
+short_name <- data.frame(org = "IBM")
+full_name <- data.frame(org = "International Business Machines")
+
+fuzzy <- LinkOrgs(
+  short_name, full_name, by = "org", algorithm = "fuzzy",
+  MaxDist = 0.5, ReturnProgress = FALSE
 )
-network[, c("name", "alias", "stringdist", "stringdist2network", "minDist")]
+nrow(fuzzy)
+
+network <- LinkOrgs(
+  short_name, full_name, by = "org", algorithm = "bipartite",
+  MaxDist = 0.5, MaxDist_network = 0, ReturnProgress = FALSE
+)
+network[, c("org", "org.y", "stringdist", "stringdist2network", "minDist")]
 ```
 
-`stringdist` is the direct distance. For each shared community, LinkOrgs
-finds each name’s closest qualifying link, then multiplies the larger
-distance by `RelThresNetwork` (default 1.5). `stringdist2network` is the
-lowest of those scores. `NA` marks missing evidence. `minDist` is the
-lowest available score across both routes.
+Fuzzy matching returns no rows. The network finds one match because
+both names appear in the same group of aliases, or *community*, in the
+directory. Each name matches its own directory entry at distance zero.
 
-For example, “oracle” and “oracle inc” have a direct distance of about
-0.44. Both names occur in the same community in the bundled directory,
-so the network distance and final score are zero.
+| org | org.y | stringdist | stringdist2network | minDist |
+| --- | --- | ---: | ---: | ---: |
+| IBM | International Business Machines | NA | 0 | 0 |
+
+`stringdist` is `NA` here because the direct distance exceeded `MaxDist`.
+For each shared community, LinkOrgs finds each name’s closest qualifying
+link, then multiplies the larger distance by `RelThresNetwork` (default 1.5).
+`stringdist2network` is the lowest of those scores. `minDist` is the
+lowest available score across both routes.
 
 To calibrate directory links, use `AveMatchNumberPerAlias_network` in
 place of `MaxDist_network`. LinkOrgs calibrates each side against the
 directory separately. The network can add pairs beyond the direct target.
+To try the other directory, change `"bipartite"` to `"markov"`.
 
 ### Machine learning and embeddings
+
+We trained the LinkOrgs model on millions of examples of how people
+refer to their employers. The model represents each organizational name
+as a list of numbers called an *embedding*. Two names for the same
+organization can have similar embeddings even when their spellings
+differ substantially.
 
 Run `BuildBackend()` once to set up the JAX model environment. If automatic
 detection fails, pass the path to the conda executable, for example
@@ -170,7 +199,8 @@ as the default.
 LinkOrgs::BuildBackend(conda = "auto")
 ```
 
-Use the tutorial tables to match with a model or export its representations.
+Use the `left` and `right` tables from [Calibrate a cutoff](#calibrate-a-cutoff)
+to match names with the model or export their embeddings.
 
 ```r
 model_matches <- LinkOrgs(
@@ -228,14 +258,26 @@ years give one predicted name pair, so the three matching rows yield two
 true positives. The other two possible name pairs are true negatives.
 There are no false positives or false negatives in this example.
 
+**An incomplete reference can make correct matches look like errors.**
+`AssessMatchPerformance()` counts every predicted pair missing from
+`z_true` as a false positive. For example, if you leave the Microsoft
+pair out of `truth`, the function reports one false positive even though
+the two names refer to the same company.
+
 ## Verification
 
-The [verification report](verification/REPORT.md) explains the Lean proofs
-and the checks against LinkOrgs 0.02. They cover distance calculations,
-threshold calibration, assessment counts, worker splits, string matching,
-network scores and row joins. The proofs apply to the mathematical models
-under the [stated assumptions](verification/REPORT.md#trust-and-scope).
-They do not establish whether two names refer to the same real organization.
+How do we know that LinkOrgs performs its calculations as intended?
+We modeled key calculations in Lean, a mathematical proof assistant.
+For example, we proved that our model of the Jaccard matcher returns
+each qualifying pair of rows exactly once. We then tested the R package
+against these models. Whether two names actually refer to the same
+organization remains an empirical question.
+
+The [verification report](verification/REPORT.md) describes the
+[assumptions](verification/REPORT.md#trust-and-scope) and the checks
+against LinkOrgs 0.02. These cover distance calculations, threshold
+calibration, assessment counts, how work is divided among processors,
+string matching, network scores and row joins.
 
 The [recorded run](verification/evidence/replay.txt) passed all 124 package
 tests. [Browse the 24 findings and regression tests](verification/FINDINGS.md)
@@ -243,7 +285,13 @@ or [reproduce the checks](verification/README.md#reproduce-the-checks).
 
 ## Performance
 
-The figures below report the empirical results from the [published study](https://doi.org/10.1017/psrm.2024.55).
+How much does incorporating LinkedIn information improve record linkage?
+In our [published study](https://doi.org/10.1017/psrm.2024.55), we linked
+lobbying records to stock market data. The LinkedIn-based methods found
+more true matches than fuzzy matching across a range of cutoffs.
+Combining the bipartite network with machine learning took longer to run
+than fuzzy matching and produced the highest F₂ score on this task.
+That score gives more weight to missed matches than to false positives.
 
 <a href="https://doi.org/10.1017/psrm.2024.55#gh-light-mode-only">
   <img src="https://i0.wp.com/connorjerzak.com/wp-content/uploads/2025/12/linkorgs1_light.webp#gh-light-mode-only" alt="Figure 1 – light" width="400" height="400">
