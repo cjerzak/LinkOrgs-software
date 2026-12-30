@@ -124,3 +124,25 @@ test_that("F20: distinct embeddings survive normalization of the same directory 
                       MaxDist=0,MaxDist_network=0)
   expect_equal(got$minDist,0)
 })
+
+test_that("outer joins use the combined matches and leave both evidence tables intact", {
+  cache <- tiny_directory(c("north","south"),c("A","A"))
+  on.exit(unlink(cache,recursive=TRUE),add=TRUE)
+  x <- data.frame(a=c("north","both","east"))
+  y <- data.frame(b=c("south","both","west"))
+  run <- function(join) network_link(x,y,cache,join=join,MaxDist=0,MaxDist_network=0,
+                                     ReturnDiagnostics=TRUE,ReturnDecomposition=TRUE)
+  inner <- run("inner")
+  full <- run("full")
+  expect_identical(full$z_RawNames,inner$z_RawNames)
+  expect_identical(full$z_Network,inner$z_Network)
+  scored <- full$z[!is.na(full$z$minDist), , drop=FALSE]
+  expect_identical(scored,inner$z)
+  expect_equal(nrow(full$z),4L)
+  expect_identical(full$z$a[3:4],x$a[c(3L,NA_integer_)])
+  expect_identical(full$z$b[3:4],y$b[c(NA_integer_,3L)])
+  expect_true(all(is.na(full$z[3:4,setdiff(names(full$z),c("a","b"))])))
+  truth <- data.frame(a=c("north","both"),b=c("south","both"))
+  counts <- AssessMatchPerformance(x,y,scored,truth,by.x="a",by.y="b")
+  expect_equal(counts[["TruePositives"]],2)
+})

@@ -1,6 +1,6 @@
 # LinkOrgs
 
-[Installation](#installation) · [Quick start](#quick-start) · [Tutorial](#tutorial) · [Ground truth](#comparison-of-results-with-ground-truth) · [Verification](#verification) · [Manual (PDF)](LinkOrgs.pdf) · [Release notes](LinkOrgs/NEWS.md) · [Citation](#references)
+[Installation](#installation) · [Quick start](#quick-start) · [Joins](#keeping-unmatched-rows) · [Tutorial](#tutorial) · [Ground truth](#comparison-of-results-with-ground-truth) · [Verification](#verification) · [Manual (PDF)](LinkOrgs.pdf) · [Release notes](LinkOrgs/NEWS.md) · [Citation](#references)
 
 <p>
   <a href="https://connorjerzak.com/wp-content/uploads/2025/01/MainVignette.html"><img src="https://img.shields.io/badge/View%20demo-0969DA?style=flat" height="20" alt="View demo"></a>
@@ -74,9 +74,44 @@ matches[order(matches$year, matches$org), c("year", "org", "org.y", "minDist")]
 
 **Lower distances indicate closer matches.** Both Apple rows qualify because
 `MaxDist` includes the boundary. Each qualifying pair of input rows appears
-once, so a single name can match multiple records. Unmatched rows drop out.
+once, so a single name can match multiple records.
 The original names remain in `org` and `org.y`. Other columns that occur in
 both inputs get `.x` and `.y` suffixes.
+
+### Keeping unmatched rows
+
+Suppose you want to keep every year in a panel, even when you can’t find
+a match for an organization. Put the panel on the left and use
+`join = "left"`. The choice of join leaves the matches and scores unchanged.
+
+| `join` | Unmatched rows to keep |
+| --- | --- |
+| `"inner"` (default) | None |
+| `"left"` | Rows from `x` |
+| `"right"` | Rows from `y` |
+| `"full"` | Rows from both tables |
+
+Add one organization to each of the [quick start](#quick-start) tables
+and use a full join to see which names have no match.
+
+```r
+panel <- rbind(x, data.frame(org = "Oracle", year = 2023L))
+directory <- rbind(y, data.frame(org = "Zoom"))
+linked <- LinkOrgs(
+  panel, directory, by = "org", algorithm = "fuzzy",
+  MaxDist = 0.5, join = "full", ReturnProgress = FALSE
+)
+linked[is.na(linked$minDist), c("year", "org", "org.y", "minDist")]
+```
+
+| year | org | org.y | minDist |
+| ---: | --- | --- | ---: |
+| 2023 | Oracle | NA | NA |
+| NA | NA | Zoom | NA |
+
+The three matches come first. Each unmatched row follows once, in input
+order from `x` and then `y`. The other table’s columns, scores and match
+diagnostics are `NA` for those rows.
 
 ### Choosing a distance cutoff
 
@@ -242,6 +277,10 @@ combined <- LinkOrgs(
 
 ## Comparison of Results with Ground Truth
 
+For an [outer join](#keeping-unmatched-rows), pass only the matched pairs
+to `AssessMatchPerformance()`. Use `linked[!is.na(linked$minDist), , drop = FALSE]`
+for `z`. Filtering on `minDist` keeps pairs found only through the network.
+
 Use the [quick start](#quick-start) objects to compare the matches with
 two known name pairs.
 
@@ -280,7 +319,10 @@ calibration, assessment counts, how work is divided among processors,
 string matching, network scores and row joins.
 
 The [recorded run](verification/evidence/replay.txt) passed all 124 package
-tests. [Browse the 24 findings and regression tests](verification/FINDINGS.md)
+tests for that revision. The later outer joins have separate
+[R tests](LinkOrgs/tests/testthat/test-row-identity.R) and fall outside
+the scope of those proofs.
+[Browse the 24 findings and regression tests](verification/FINDINGS.md)
 or [reproduce the checks](verification/README.md#reproduce-the-checks).
 
 ## Performance
@@ -309,10 +351,9 @@ That score gives more weight to missed matches than to false positives.
   <img src="https://i0.wp.com/connorjerzak.com/wp-content/uploads/2025/12/linkorgs2_dark.webp#gh-dark-mode-only" alt="Figure 2 – dark" width="900" height="300">
 </a>
 
-## Improvements & Future Development Plan
+## Feedback and support
 
-LinkOrgs returns inner joins. Future plans include left, right and full
-outer joins. For suggestions or help using the package, email
+For suggestions or help using the package, email
 <connor.jerzak@gmail.com>.
 
 ## Acknowledgments

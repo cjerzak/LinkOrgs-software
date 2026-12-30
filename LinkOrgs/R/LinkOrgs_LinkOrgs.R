@@ -74,6 +74,11 @@
 #' @param nCores Integer; number of CPU cores to use for parallel processing.
 #'   Default is `NULL` (auto-detect based on data size).
 #' @param deezyLoc Path to DeezyMatch installation (for `algorithm = "deezymatch"`).
+#' @param join Which rows to keep. `"inner"` (default) returns only matches.
+#'   `"left"` also keeps unmatched rows of `x`, `"right"` keeps unmatched rows
+#'   of `y`, and `"full"` keeps unmatched rows of both inputs. This applies
+#'   only to the final result (`z`), leaving match evidence and embedding
+#'   exports unchanged.
 #'
 #' @return If `ExportEmbeddingsOnly = TRUE`, returns a list with `embedx` and/or `embedy`
 #'   data frames containing the input names and their embeddings. If
@@ -87,6 +92,11 @@
 #'   key receives a `.y` suffix. Both original values are retained.
 #'   Other overlapping columns and input columns that collide with scores
 #'   receive `.x` and `.y` suffixes, with numeric suffixes as needed.
+#'
+#' Outer joins keep the same matches and scores in the same order as an
+#' inner join. Unmatched rows follow once each, first from `x` and then
+#' from `y`, in input order. The absent side, scores and match diagnostics
+#' are `NA`. Use `is.na(z$minDist)` to identify these rows.
 #'
 #' `LinkOrgs` automatically processes the name text for each dataset
 #'   (specified by `by` or `by.x` and `by.y`). Text preprocessing includes:
@@ -127,6 +137,11 @@
 #'
 #' print(linkedOrgs)
 #'
+#' # Keep every row from x, including names with no match in y.
+#' panel <- LinkOrgs(x, y, by.x = "orgnames_x", by.y = "orgnames_y",
+#'                   algorithm = "fuzzy", MaxDist = 0.5, join = "left")
+#' panel[is.na(panel$minDist), ]
+#'
 #' @importFrom data.table ":="
 #' @importFrom stats runif
 #' @importFrom utils download.file unzip View
@@ -158,7 +173,10 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
                     ReturnDecomposition = FALSE,
                     python_executable = NULL, 
                     nCores = NULL, 
-                    deezyLoc = NULL){
+                    deezyLoc = NULL,
+                    join = "inner"){
+  join <- match.arg(join, c("inner", "left", "right", "full"))
+
   # An explicit cutoff disables only the corresponding implicit default.
   # Callers who pass both controls explicitly retain the documented priority.
   if (!is.null(MaxDist) && missing(AveMatchNumberPerAlias)) AveMatchNumberPerAlias <- NULL
@@ -584,7 +602,7 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
     }
   }
 
-  render <- function(pairs) {
+  render <- function(pairs, how = "inner") {
     if (is.null(pairs)) return(NULL)
     ix <- pairs$Xref__ID
     iy <- pairs$Yref__ID
@@ -596,10 +614,23 @@ LinkOrgs <- function(x = NULL, y = NULL, by = NULL, by.x = NULL,by.y = NULL,
       scores$UniversalMatchCol <- x[[by.x]][ix]
       scores$XYref__ID <- if (length(ix)) paste(ix,iy,sep="__LINKED__") else character()
     }
+    if (how != "inner") {
+      # Only the final result includes unmatched rows. Pad all scores and
+      # diagnostics together so an unmatched row never gets a match ID.
+      unmatched_x <- if (how %in% c("left", "full")) setdiff(x$Xref__ID, ix) else integer()
+      unmatched_y <- if (how %in% c("right", "full")) setdiff(y$Yref__ID, iy) else integer()
+      extra <- length(unmatched_x) + length(unmatched_y)
+      if (extra > 0L) {
+        scores <- scores[c(seq_along(ix), rep.int(NA_integer_, extra)), , drop=FALSE]
+        ix <- c(ix, unmatched_x, rep.int(NA_integer_, length(unmatched_y)))
+        iy <- c(iy, rep.int(NA_integer_, length(unmatched_x)), unmatched_y)
+      }
+    }
     bind_match_rows(original_x,original_y,ix,iy,scores,shared_key)
   }
   print2("Returning matched dataset!")
+  result <- render(z, join)
   if (ReturnDecomposition)
-    return(list(z=render(z), z_RawNames=render(z_RawNames), z_Network=render(z_Network)))
-  render(z)
+    return(list(z=result, z_RawNames=render(z_RawNames), z_Network=render(z_Network)))
+  result
 }

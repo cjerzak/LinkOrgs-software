@@ -20,7 +20,8 @@ AssessMatchPerformance(
 universe of possible match pairs.}
 
 \item{z}{Data frame containing the predicted matches to be evaluated. Must contain
-columns specified by \code{by.x} and \code{by.y}.}
+columns specified by \code{by.x} and \code{by.y}. For an outer join from \code{\link[=LinkOrgs]{LinkOrgs()}},
+pass \code{z[!is.na(z$minDist), , drop = FALSE]} to exclude unmatched rows.}
 
 \item{z_true}{Data frame containing the ground-truth (reference) matches. Must contain
 columns specified by \code{by.x} and \code{by.y}.}

@@ -34,7 +34,8 @@ LinkOrgs(
   ReturnDecomposition = FALSE,
   python_executable = NULL,
   nCores = NULL,
-  deezyLoc = NULL
+  deezyLoc = NULL,
+  join = "inner"
 )
 }
 \arguments{
@@ -133,6 +134,12 @@ precedence over \code{conda_env} for ML/JAX methods.}
 Default is \code{NULL} (auto-detect based on data size).}
 
 \item{deezyLoc}{Path to DeezyMatch installation (for \code{algorithm = "deezymatch"}).}
+
+\item{join}{Which rows to keep. \code{"inner"} (default) returns only matches.
+\code{"left"} also keeps unmatched rows of \code{x}, \code{"right"} keeps unmatched rows
+of \code{y}, and \code{"full"} keeps unmatched rows of both inputs. This applies
+only to the final result (\code{z}), leaving match evidence and embedding
+exports unchanged.}
 }
 \value{
 If \code{ExportEmbeddingsOnly = TRUE}, returns a list with \code{embedx} and/or \code{embedy}
@@ -152,6 +159,11 @@ When the keys share a name, the left key keeps its name and the right
 key receives a \code{.y} suffix. Both original values are retained.
 Other overlapping columns and input columns that collide with scores
 receive \code{.x} and \code{.y} suffixes, with numeric suffixes as needed.
+
+Outer joins keep the same matches and scores in the same order as an
+inner join. Unmatched rows follow once each, first from \code{x} and then
+from \code{y}, in input order. The absent side, scores and match diagnostics
+are \code{NA}. Use \code{is.na(z$minDist)} to identify these rows.
 
 \code{LinkOrgs} automatically processes the name text for each dataset
 (specified by \code{by} or \code{by.x} and \code{by.y}). Text preprocessing includes:
@@ -192,5 +204,10 @@ linkedOrgs <- LinkOrgs(x = x,
                        MaxDist = 0.6)
 
 print(linkedOrgs)
+
+# Keep every row from x, including names with no match in y.
+panel <- LinkOrgs(x, y, by.x = "orgnames_x", by.y = "orgnames_y",
+                  algorithm = "fuzzy", MaxDist = 0.5, join = "left")
+panel[is.na(panel$minDist), ]
 
 }

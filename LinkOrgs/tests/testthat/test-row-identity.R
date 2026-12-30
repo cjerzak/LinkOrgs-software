@@ -60,3 +60,58 @@ test_that("F23: assess both keys in a fuzzy wrapper with overlapping names", {
   out <- AssessMatchPerformance(x,x,z,x,by="org")
   expect_equal(out[["TruePositives"]],2)
 })
+
+test_that("outer joins retain unmatched rows without changing any matched pairs", {
+  x <- data.frame(org=c("Acme","Acme","Pine","Pine",NA), id=1:5,
+                  date=as.Date("2025-01-01")+0:4, minDist=11:15)
+  y <- data.frame(org=c("Acme","Acme","Oak",NA), id=1:4, group=factor(1:4))
+  run <- function(...) LinkOrgs(x,y,by="org",algorithm="fuzzy",MaxDist=0,
+                                 ReturnDiagnostics=TRUE,ReturnProgress=FALSE,...)
+  inner <- run()
+  left <- run(join="left")
+  right <- run(join="right")
+  full <- run(join="full")
+  expect_identical(run(join="inner"),inner)
+  expect_equal(nrow(inner),4L)
+  for (z in list(left,right,full))
+    expect_identical(z[!is.na(z$minDist), , drop=FALSE],inner)
+
+  expect_identical(left$id.x,c(inner$id.x,3:5))
+  expect_identical(right$id.y,c(inner$id.y,3:4))
+  expect_identical(full$id.x,c(left$id.x,NA_integer_,NA_integer_))
+  expect_identical(full$id.y,c(left$id.y,3:4))
+  expect_identical(full$org,x$org[full$id.x])
+  expect_identical(full$org.y,y$org[full$id.y])
+  expect_identical(full$date,x$date[full$id.x])
+  expect_identical(full$group,y$group[full$id.y])
+  expect_identical(full$minDist.x,x$minDist[full$id.x])
+  diagnostics <- c("minDist","stringdist","XYref__ID","UniversalMatchCol")
+  expect_true(all(is.na(full[5:9,diagnostics])))
+  expect_error(run(join="outer"),"inner.*left.*right.*full")
+})
+
+test_that("outer joins handle no matches and either or both inputs empty", {
+  x <- data.frame(org=c("apple","orange"))
+  y <- data.frame(org="pear")
+  sizes <- function(x,y) {
+    vapply(c("inner","left","right","full"), function(join) {
+      nrow(LinkOrgs(x,y,by="org",algorithm="fuzzy",MaxDist=0,
+                    join=join,ReturnProgress=FALSE))
+    }, integer(1), USE.NAMES=FALSE)
+  }
+  expect_equal(sizes(x,y),c(0,2,1,3))
+  expect_equal(sizes(x[0,,drop=FALSE],y),c(0,0,1,1))
+  expect_equal(sizes(x,y[0,,drop=FALSE]),c(0,2,0,2))
+  expect_equal(sizes(x[0,,drop=FALSE],y[0,,drop=FALSE]),rep(0,4))
+})
+
+test_that("embeddings can distinguish matched and unmatched rows with the same name", {
+  x <- data.frame(name=c("Acme","Acme"),year=2020:2021)
+  y <- data.frame(alias="ACME Inc")
+  z <- LinkOrgs(x,y,by.x="name",by.y="alias",join="left",
+                embedx=matrix(c(5,0),ncol=1),embedy=matrix(0),MaxDist=0,
+                ReturnProgress=FALSE)
+  expect_identical(z$year,c(2021L,2020L))
+  expect_identical(z$alias,y$alias[c(1L,NA_integer_)])
+  expect_equal(z$minDist,c(0,NA))
+})

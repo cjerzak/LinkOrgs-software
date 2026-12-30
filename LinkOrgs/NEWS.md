@@ -1,3 +1,9 @@
+# LinkOrgs (development version)
+
+* `LinkOrgs()` now accepts `join = "left"`, `"right"` or `"full"` to retain
+  unmatched rows. They follow the matches in input order, with `NA` for
+  the absent side, scores and match diagnostics. The default is `"inner"`.
+
 # LinkOrgs 0.02
 
 * F1. Each matching pair of input rows now appears once. Repeated names on

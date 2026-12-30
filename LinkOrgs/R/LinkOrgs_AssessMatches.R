@@ -6,7 +6,8 @@
 #' @param x,y Data frames that were merged to produce `z`. Used to determine the
 #'   universe of possible match pairs.
 #' @param z Data frame containing the predicted matches to be evaluated. Must contain
-#'   columns specified by `by.x` and `by.y`.
+#'   columns specified by `by.x` and `by.y`. For an outer join from [LinkOrgs()],
+#'   pass `z[!is.na(z$minDist), , drop = FALSE]` to exclude unmatched rows.
 #' @param z_true Data frame containing the ground-truth (reference) matches. Must contain
 #'   columns specified by `by.x` and `by.y`.
 #' @param by Character string specifying the column name for merging when both data

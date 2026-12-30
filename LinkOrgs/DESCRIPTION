@@ -1,6 +1,6 @@
 Package: LinkOrgs
 Title: LinkOrgs: Algorithms for Organizational Record Linkage 
-Version: 0.02
+Version: 0.02.9000
 Authors@R: c(person(given = "Connor", family = "Jerzak",
                     role = c("aut", "cre"),
                     email = "connor.jerzak@gmail.com",
