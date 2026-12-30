@@ -1,18 +1,12 @@
 # LinkOrgs
 
-Link organization records in R, even when the names differ across datasets.
-For example, match “Microsoft Corp” to “Microsoft Corporation” while keeping
-each year of a panel intact.
-
-[![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
-
 [Installation](#installation) · [Quick start](#quick-start) · [Tutorial](#tutorial) · [Ground truth](#comparison-of-results-with-ground-truth) · [Verification](#verification) · [0.02 manual (PDF)](LinkOrgs.pdf) · [Release notes](LinkOrgs/NEWS.md) · [Citation](#references)
 
-[<img src="https://img.shields.io/badge/Demo-View%20Demo-blue" alt="View demo">](https://connorjerzak.com/wp-content/uploads/2025/01/MainVignette.html)
-
-[![Hugging Face Dataset](https://img.shields.io/badge/Hugging%20Face-View%20Dataset-orange?style=flat-square&logo=huggingface&logoColor=white)](https://huggingface.co/datasets/cjerzak/LinkOrgs)
-
-[![Hugging Face Space](https://img.shields.io/badge/%F0%9F%A4%96_Hugging%20Face-Launch%20Online%20App-purple?style=for-the-badge&logo=huggingface&logoColor=white)](https://huggingface.co/spaces/cjerzak/LinkOrgs_Online/)
+<p>
+  <a href="https://connorjerzak.com/wp-content/uploads/2025/01/MainVignette.html"><img src="https://img.shields.io/badge/View%20demo-0969DA?style=flat" height="20" alt="View demo"></a>
+  <a href="https://huggingface.co/datasets/cjerzak/LinkOrgs"><img src="https://img.shields.io/badge/View%20dataset-BD5100?style=flat" height="20" alt="View dataset"></a>
+  <a href="https://huggingface.co/spaces/cjerzak/LinkOrgs_Online/"><img src="https://img.shields.io/badge/Launch%20app-763AB5?style=flat" height="20" alt="Launch app"></a>
+</p>
 
 ## What is LinkOrgs?
 
