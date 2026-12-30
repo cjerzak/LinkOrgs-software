@@ -1,6 +1,6 @@
 # LinkOrgs
 
-[Installation](#installation) · [Quick start](#quick-start) · [Tutorial](#tutorial) · [Ground truth](#comparison-of-results-with-ground-truth) · [Verification](#verification) · [0.02 manual (PDF)](LinkOrgs.pdf) · [Release notes](LinkOrgs/NEWS.md) · [Citation](#references)
+[Installation](#installation) · [Quick start](#quick-start) · [Tutorial](#tutorial) · [Ground truth](#comparison-of-results-with-ground-truth) · [Verification](#verification) · [Manual (PDF)](LinkOrgs.pdf) · [Release notes](LinkOrgs/NEWS.md) · [Citation](#references)
 
 <p>
   <a href="https://connorjerzak.com/wp-content/uploads/2025/01/MainVignette.html"><img src="https://img.shields.io/badge/View%20demo-0969DA?style=flat" height="20" alt="View demo"></a>
@@ -17,7 +17,7 @@ prefer a point-and-click interface, [open the online app](https://huggingface.co
 | `algorithm` | How it compares organizations | What you need after installation |
 | --- | --- | --- |
 | `"fuzzy"` | String distances, including Jaccard and Jaro–Winkler | Works offline |
-| `"bipartite"` | Names and shared communities in the bipartite network | The directory ships with 0.02 and works offline with string distances |
+| `"bipartite"` | Names and shared communities in the bipartite network | Works offline with string distances using the bundled directory |
 | `"markov"` | Names and shared communities in the Markov directory | Downloads the directory on first use |
 | `"ml"` (default) | Embeddings from a trained LinkOrgs model | [Set up the ML backend](#machine-learning-and-embeddings) and download model files on first use |
 | `"transfer"` | Embeddings from a pretrained language model | The `text` package, its backend and model files |
@@ -68,7 +68,11 @@ once, so a single name can match multiple records. Unmatched rows drop out.
 The original names remain in `org` and `org.y`. Other columns that occur in
 both inputs get `.x` and `.y` suffixes.
 
-### Using distances in 0.02
+### Choosing a distance cutoff
+
+Use a fixed cutoff if you know how much variation to allow. If you have
+a rough target for the number of candidate pairs, you can
+[calibrate the cutoff](#calibrate-a-cutoff).
 
 * **Fixed cutoffs.** Set `MaxDist` for direct matches and `MaxDist_network`
   for links to a directory. An explicit cutoff disables the corresponding
@@ -78,11 +82,12 @@ both inputs get `.x` and `.y` suffixes.
   of length `qgram` (default 2). Two one-character names have empty sets
   and distance zero at this default. Missing names are excluded. A cutoff
   of 1 admits every defined Jaccard pair and can produce a large table.
-* **Migrating embedding cutoffs.** The default distance is the root mean
-  square of the coordinate differences. Convert an old R cutoff in ordinary
-  Euclidean units with `old_cutoff / sqrt(ncol(embedx))`, where `embedx`
-  contains only numeric coordinates. R computes distances by default.
-  Use `options(LinkOrgs.use_jax = TRUE)` to opt into 64-bit JAX distances.
+* **Embedding distances.** By default, LinkOrgs uses the root mean square
+  of the coordinate differences. To convert a Euclidean cutoff to this
+  scale, use `euclidean_cutoff / sqrt(ncol(embedx))`, where `embedx`
+  contains only numeric coordinates. For example, a Euclidean cutoff of
+  10 in 100 dimensions corresponds to `MaxDist = 1`. R computes distances
+  by default. Use `options(LinkOrgs.use_jax = TRUE)` for 64-bit JAX distances.
 
 ## Tutorial
 
@@ -223,7 +228,7 @@ under the [stated assumptions](verification/REPORT.md#trust-and-scope).
 They do not establish whether two names refer to the same real organization.
 
 The [recorded run](verification/evidence/replay.txt) passed all 124 package
-tests for 0.02. [Browse the 24 findings and regression tests](verification/FINDINGS.md)
+tests. [Browse the 24 findings and regression tests](verification/FINDINGS.md)
 or [reproduce the checks](verification/README.md#reproduce-the-checks).
 
 ## Performance
@@ -248,7 +253,7 @@ The figures below report the empirical results from the [published study](https:
 
 ## Improvements & Future Development Plan
 
-Version 0.02 returns inner joins. Future plans include left, right and full
+LinkOrgs returns inner joins. Future plans include left, right and full
 outer joins. For suggestions or help using the package, email
 <connor.jerzak@gmail.com>.
 
