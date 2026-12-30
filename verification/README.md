@@ -5,10 +5,10 @@
 [approved claims](CLAIM.md) and [package review](REVIEW.md) record the
 two decisions that governed this work.
 
-The repository's default branch, `master`, includes the reviewed LinkOrgs
-0.02 changes and the verification project. Commit `ef232a6` identifies
-the package sources alone. Commit `9dab49e` identifies the complete
-`verification/lean` work before integration.
+The proofs cover the reviewed LinkOrgs 0.02 models. Commit `ef232a6`
+identifies the reviewed package and `9dab49e` the complete `verification/lean`
+work before integration. When the package at `HEAD` differs, the runner
+also runs its R tests separately. These cover the later outer joins.
 
 ## Reproduce the checks
 
@@ -21,7 +21,7 @@ commits available in Git.
 ```
 
 The full replay includes the private `computation2lean` self-test and
-an isolated R source package build and check.
+an isolated build and check of the reviewed 0.02 package.
 
 ```sh
 ./verify.sh --skill --check

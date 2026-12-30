@@ -10,7 +10,7 @@ run_check=false
 usage() {
   echo 'Usage: ./verify.sh [--skill] [--check]'
   echo '  --skill   Also run the original computation2lean self-test'
-  echo '  --check   Also build the candidate tarball and run R CMD check'
+  echo '  --check   Also build and run R CMD check on the reviewed 0.02 tarball'
 }
 for opt in "$@"; do
   case "$opt" in
@@ -36,10 +36,8 @@ work=$(mktemp -d "$PWD/.local/verify.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 export LINKORGS_CACHE_DIR="$work/cache"
 mkdir -p "$LINKORGS_CACHE_DIR"
-# Pin the package to the reviewed candidate. The public guide and manual can
-# evolve separately. run_package still checks each archived README by hash.
-git -C .. diff --exit-code --stat "$candidate" -- LinkOrgs
-git -C .. diff --exit-code --stat HEAD -- README.md LinkOrgs.pdf
+# Reject local drift. The proof replay uses the two pinned archives below.
+git -C .. diff --exit-code --stat HEAD -- LinkOrgs README.md LinkOrgs.pdf
 git -C .. ls-files --others --exclude-standard -- LinkOrgs README.md LinkOrgs.pdf > "$work/extra"
 if [[ -s "$work/extra" ]]; then
   echo 'Untracked package inputs:' >&2
@@ -69,11 +67,13 @@ run_package() {
   echo "Checking $label package $rev"
   export R_LIBS="$root/library"
   mkdir -p "$R_LIBS"
-  git -C .. ls-tree --name-only -r "$rev" LinkOrgs README.md > "$root/files"
-  cut -c67- "evidence/$label.sha256" > "$root/manifest"
-  diff -u "$root/manifest" "$root/files"
   git -C .. archive "$rev" LinkOrgs README.md | tar -xf - -C "$root"
-  (cd "$root" && shasum -a 256 -c "$OLDPWD/evidence/$label.sha256" > "$root/source.log")
+  if [[ "$label" != current ]]; then
+    git -C .. ls-tree --name-only -r "$rev" LinkOrgs README.md > "$root/files"
+    cut -c67- "evidence/$label.sha256" > "$root/manifest"
+    diff -u "$root/manifest" "$root/files"
+    (cd "$root" && shasum -a 256 -c "$OLDPWD/evidence/$label.sha256" > "$root/source.log")
+  fi
   R CMD INSTALL -l "$R_LIBS" "$root/LinkOrgs" >"$root/install.log" 2>&1 ||
     { cat "$root/install.log" >&2; exit 1; }
   Rscript --vanilla bridge/package.R "$root/LinkOrgs" "$label" >"$root/tests.log" 2>&1 ||
@@ -152,4 +152,8 @@ if "$run_check"; then
     fi
   )
 fi
-echo "Verification complete."
+echo "Verification complete for the pinned revisions."
+if ! git -C .. diff --quiet "$candidate" HEAD -- LinkOrgs; then
+  echo "Testing newer package sources separately (R tests only, outside the Lean replay)."
+  run_package HEAD current
+fi

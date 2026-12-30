@@ -23,7 +23,7 @@ The author approved D1–D5 before proof work and the [reviewed fixes](REVIEW.md
 before their local merge into `verification/lean` at `48d03f6`. On December 30,
 2026 the author approved integration of the full verification project
 at `9dab49e` into `master`, the repository's default branch. The package
-sources match `ef232a6`. Both manifests include the README from their
+sources at integration match `ef232a6`. Both manifests include the README from their
 respective revisions. The current [README](../README.md) and
 [package manual](../LinkOrgs.pdf) are maintained separately.
 The published manuscript is unchanged.
@@ -293,13 +293,16 @@ From `verification/` in the proof worktree, run
 ```
 
 The command requires both pinned Git objects. It compares the working
-package with `ef232a6` and the root README and manual with `HEAD`.
+package, root README and manual with `HEAD`.
 It then builds the Lean library, runs both audits,
 reconstructs both source archives, verifies the hashes, installs each
 package into a temporary R library, runs the tests and regenerates the
 model and observation files for comparison. A mismatch stops the run.
 Temporary files stay under ignored directories or the system temporary
-directory. The runner leaves tracked sources unchanged.
+directory. The runner leaves tracked sources unchanged. If the package
+at `HEAD` differs from `ef232a6`, the runner separately installs and tests
+the current package in R. The proofs and archived hashes still refer to
+the two pinned revisions. They do not cover the later outer joins.
 
 For the complete replay used here, including the separately supplied
 skill and the package source check, run
