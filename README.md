@@ -1,226 +1,240 @@
-# `LinkOrgs`: An R package for linking records on organizations using half-a-billion open-collaborated records from LinkedIn
+# LinkOrgs
+
+Link organization records in R, even when the names differ across datasets.
+For example, match “Microsoft Corp” to “Microsoft Corporation” while keeping
+each year of a panel intact.
 
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 
-[**What is LinkOrgs?**](#what-is-linkOrgs)
-| [**Installation**](#installation)
-| [**Tutorial**](#tutorial)
-| [**Comparison with Ground Truth**](#comparison-of-results-with-ground-truth)
-| [**References**](#references)
-| [**Documentation**](https://github.com/cjerzak/LinkOrgs-software/blob/master/LinkOrgs.pdf)
+[Installation](#installation) · [Quick start](#quick-start) · [Tutorial](#tutorial) · [Ground truth](#comparison-of-results-with-ground-truth) · [Verification](#verification) · [0.02 manual (PDF)](LinkOrgs.pdf) · [Release notes](LinkOrgs/NEWS.md) · [Citation](#references)
 
-[<img src="https://img.shields.io/badge/Demo-View%20Demo-blue" alt="Demo Button">](https://connorjerzak.com/wp-content/uploads/2025/01/MainVignette.html)
+[<img src="https://img.shields.io/badge/Demo-View%20Demo-blue" alt="View demo">](https://connorjerzak.com/wp-content/uploads/2025/01/MainVignette.html)
 
-[![Hugging Face
-Dataset](https://img.shields.io/badge/Hugging%20Face-View%20Dataset-orange?style=flat-square&logo=huggingface&logoColor=white)](https://huggingface.co/datasets/cjerzak/LinkOrgs)
+[![Hugging Face Dataset](https://img.shields.io/badge/Hugging%20Face-View%20Dataset-orange?style=flat-square&logo=huggingface&logoColor=white)](https://huggingface.co/datasets/cjerzak/LinkOrgs)
 
 [![Hugging Face Space](https://img.shields.io/badge/%F0%9F%A4%96_Hugging%20Face-Launch%20Online%20App-purple?style=for-the-badge&logo=huggingface&logoColor=white)](https://huggingface.co/spaces/cjerzak/LinkOrgs_Online/)
 
-**Note:** You can access a point-and-click implementation online [here](https://huggingface.co/spaces/cjerzak/LinkOrgs_Online/).
-
 ## What is LinkOrgs?
 
-LinkOrgs is an R package for organizational record linkage that leverages half-a-billion open-collaborated records from LinkedIn. It provides multiple matching algorithms optimized for different use cases:
+LinkOrgs can compare names directly or use information from half a billion
+LinkedIn records. For a first match, try `algorithm = "fuzzy"`. If you
+prefer a point-and-click interface, [open the online app](https://huggingface.co/spaces/cjerzak/LinkOrgs_Online/).
 
-| Algorithm | Internet Required | ML-backend Required | Speed | Best For |
-|-----------|------------------|---------------------|-------|----------|
-| `fuzzy` | No | No | Fast | Simple name matching |
-| `bipartite` | Yes | No | Medium | Network-informed matching best for organizations having LinkedIn presence, ~2017 |
-| `markov` | Yes | No | Medium | Network-informed matching best for organizations having LinkedIn presence, ~2017 |
-| `ml` | Yes | Yes | Slower | High-accuracy semantic matching |
-| `transfer` | Yes | No, but requires the `text` package | Slower | Text-model transfer representation approach |
-
-- **Fuzzy matching** (`algorithm="fuzzy"`): Fast parallelized string distance matching using Jaccard, Jaro-Winkler, or other string distances
-- **Network-based** (`algorithm="bipartite"` or `"markov"`): Uses LinkedIn's organizational network structure for improved accuracy
-- **Machine learning** (`algorithm="ml"`): Transformer-based embeddings (requires JAX backend setup via `BuildBackend()`)
-- **Combined** (`algorithm="markov"` + `DistanceMeasure="ml"`): Network + ML hybrid approach
-- **Transfer** (`algorithm="transfer"`): Uses transfer-learning text representations without the LinkedIn network stage
+| `algorithm` | How it compares organizations | What you need after installation |
+| --- | --- | --- |
+| `"fuzzy"` | String distances, including Jaccard and Jaro–Winkler | Works offline |
+| `"bipartite"` | Names and shared communities in the bipartite network | The directory ships with 0.02 and works offline with string distances |
+| `"markov"` | Names and shared communities in the Markov directory | Downloads the directory on first use |
+| `"ml"` (default) | Embeddings from a trained LinkOrgs model | [Set up the ML backend](#machine-learning-and-embeddings) and download model files on first use |
+| `"transfer"` | Embeddings from a pretrained language model | The `text` package, its backend and model files |
 
 ## Installation
-The most recent version of `LinkOrgs` can be installed directly from the repository using the `devtools` package
 
-```
-# install package 
-devtools::install_github("cjerzak/LinkOrgs-software/LinkOrgs")
-```
+Install the R package from the `LinkOrgs` subdirectory of this repository.
 
-The machine-learning based algorithm accessible via the `algorithm="ml"` option relies on `jax`. The network-based linkage approaches (`algorithm="bipartite"` and `algorithm = "markov"`) do not require these packages. To setup the machine learning backend, you can call 
-
-```
-# install ML backend  
-LinkOrgs::BuildBackend(conda = "auto")
+```r
+# install.packages("devtools")  # If needed
+devtools::install_github("cjerzak/LinkOrgs-software", subdir = "LinkOrgs")
 ```
 
-Note that ML, transfer, and network options require Internet access on first use to download saved model parameters or LinkedIn-based network information. Downloaded artifacts are cached in a user-writable directory; set `LINKORGS_CACHE_DIR` to override the cache location.
+LinkOrgs caches downloaded files in a user-writable directory. Set the
+`LINKORGS_CACHE_DIR` environment variable to choose another location.
 
 ## Quick Start
+
+This example runs offline using the default fuzzy distance, Jaccard.
+The left table records Apple in two years. The right table has a single
+entry for Apple.
 
 ```r
 library(LinkOrgs)
 
-# Sample data
-x <- data.frame(org = c("Apple Inc", "Microsoft Corp"))
+x <- data.frame(
+  org = c("Apple Inc", "Apple Inc", "Microsoft Corp"),
+  year = c(2022L, 2023L, 2023L)
+)
 y <- data.frame(org = c("Apple", "Microsoft Corporation"))
 
-# Link organizations using fuzzy matching
-result <- LinkOrgs(x = x, y = y, by.x = "org", by.y = "org",
-                   algorithm = "fuzzy", MaxDist = 0.6)
-print(result)
+matches <- LinkOrgs(
+  x, y, by = "org", algorithm = "fuzzy",
+  MaxDist = 0.5, ReturnProgress = FALSE
+)
+matches[order(matches$year, matches$org), c("year", "org", "org.y", "minDist")]
 ```
 
-Read `org` and `org.y` side by side to see the two original names. A
-matching pair of input rows appears once. Repeated names keep their
-associated observations, including multiple years in a panel. Overlapping
-non-key columns receive `.x` and `.y` suffixes.
+| year | org | org.y | minDist |
+| ---: | --- | --- | ---: |
+| 2022 | Apple Inc | Apple | 0.5000000 |
+| 2023 | Apple Inc | Apple | 0.5000000 |
+| 2023 | Microsoft Corp | Microsoft Corporation | 0.3157895 |
+
+**Lower distances indicate closer matches.** Both Apple rows qualify because
+`MaxDist` includes the boundary. Each qualifying pair of input rows appears
+once, so a single name can match multiple records. Unmatched rows drop out.
+The original names remain in `org` and `org.y`. Other columns that occur in
+both inputs get `.x` and `.y` suffixes.
 
 ### Using distances in 0.02
 
-* `MaxDist` is inclusive. Setting it explicitly disables the implicit
-  calibration target. If you supply both, a non-NULL
-  `AveMatchNumberPerAlias` takes priority. The corresponding network
-  parameters work the same way.
-* Jaccard compares sets of character windows of length `qgram` (default 2).
-  Two names shorter than that length have empty sets and distance zero.
-  Missing names are excluded. A threshold of 1 admits every defined
-  Jaccard distance, which can produce a very large table.
-* The default distance for embeddings is the root mean square of the
-  coordinate differences. To migrate a previous R cutoff in ordinary
-  Euclidean units, use `old_cutoff / sqrt(ncol(embedx))`. The default
-  calculation runs in R. To opt into the JAX backend with 64-bit support,
-  set `options(LinkOrgs.use_jax = TRUE)`.
-* For a network match, `stringdist` gives the direct distance and
-  `stringdist2network` gives the best weighted path. Each path uses the
-  larger of the two closest admitted links to one community, multiplied
-  by `RelThresNetwork` (default 1.5). The lowest available score is
-  `minDist`. A missing score is `NA`.
-
-See the [release notes](LinkOrgs/NEWS.md) for other changes.
+* **Fixed cutoffs.** Set `MaxDist` for direct matches and `MaxDist_network`
+  for links to a directory. An explicit cutoff disables the corresponding
+  default calibration. If you supply both controls, a non-`NULL` calibration
+  target takes priority.
+* **Short or missing names.** Jaccard compares sets of character windows
+  of length `qgram` (default 2). Two one-character names have empty sets
+  and distance zero at this default. Missing names are excluded. A cutoff
+  of 1 admits every defined Jaccard pair and can produce a large table.
+* **Migrating embedding cutoffs.** The default distance is the root mean
+  square of the coordinate differences. Convert an old R cutoff in ordinary
+  Euclidean units with `old_cutoff / sqrt(ncol(embedx))`, where `embedx`
+  contains only numeric coordinates. R computes distances by default.
+  Use `options(LinkOrgs.use_jax = TRUE)` to opt into 64-bit JAX distances.
 
 ## Tutorial
-After installing the package, let's get some experience with it in an example. 
 
-```
-# load in package 
+### Calibrate a cutoff
+
+Use `by.x` and `by.y` when the column names differ. On these small tables,
+the default target of 10 would admit all 16 possible pairs. Setting the
+target to 1 gives four direct matches.
+
+```r
 library(LinkOrgs)
 
-# set up synthetic data for the merge 
-x_orgnames <- c("apple","oracle","enron inc.","mcdonalds corporation")
-y_orgnames <- c("apple corp","oracle inc","enron","mcdonalds")
-x <- data.frame("orgnames_x"=x_orgnames)
-y <- data.frame("orgnames_y"=y_orgnames)
-```
-After creating these synthetic datasets, we're now ready to merge them. We can do this in a number of ways. See the paper listed in the reference for information about which may be most useful for your merge task.  
+left <- data.frame(name = c("apple", "oracle", "enron inc.", "mcdonalds corporation"))
+right <- data.frame(alias = c("apple corp", "oracle inc", "enron", "mcdonalds"))
 
-The fuzzy matcher calibrates a threshold with up to 1,000 sampled rows
-from each side. Setting `AveMatchNumberPerAlias = A` targets approximately
-`A * sqrt(nrow(x) * nrow(y))` direct matches in total, capped at the full
-cross product. For 100 rows against 900, `A = 2` targets 600 pairs, an
-average of 6 per left row and 2/3 per right row. The averages coincide for
-equal input sizes. Sampling, ties and the minimum threshold of `1e-6` can
-change the count. Network matching calibrates each side against the
-directory separately and can add further pairs.
-``` 
-# perform merge using (parallelized) fast fuzzy matching
-# LinkOrgs::LinkOrgs can be readily used for non-organizational name matches 
-# when doing pure parallelized fuzzy matching 
-z_linked_fuzzy <- LinkOrgs::LinkOrgs(x  = x,
-                        y =  y,
-                        by.x = "orgnames_x",
-                        by.y = "orgnames_y",
-                        algorithm = "fuzzy", 
-                        DistanceMeasure = "jaccard", 
-                        AveMatchNumberPerAlias = 4)
-```
-Next, we'll try using some of the LinkedIn-calibrated approaches using `LinkOrgs::LinkOrgs`: 
-```
-# perform merge using bipartite network approach
-z_linked_bipartite <- LinkOrgs(x  = x, 
-                     y =  y, 
-                     by.x = "orgnames_x", 
-                     by.y = "orgnames_y",
-                     AveMatchNumberPerAlias = 10,
-                     algorithm = "bipartite", 
-                     DistanceMeasure = "jaccard")
-                     
-# perform merge using markov network approach
-z_linked_markov <- LinkOrgs(x  = x, 
-                     y =  y, 
-                     by.x = "orgnames_x", 
-                     by.y = "orgnames_y",
-                     AveMatchNumberPerAlias = 10,
-                     algorithm = "markov", 
-                     DistanceMeasure = "jaccard")
-
-
-# Build backend for ML model (run once before using algorithm="ml")
-# LinkOrgs::BuildBackend(conda_env = "LinkOrgs_env", conda = "auto")
-# If conda = "auto" fails, specify the path explicitly:
-# LinkOrgs::BuildBackend(conda_env = "LinkOrgs_env",
-#                        conda = "/path/to/miniforge3/bin/python")
-                     
-# perform merge using a machine learning approach
-z_linked_ml <- LinkOrgs(x  = x, 
-                     y =  y, 
-                     by.x = "orgnames_x", 
-                     by.y = "orgnames_y",
-                     AveMatchNumberPerAlias = 10, 
-                     algorithm = "ml", ml_version = "v1")
-# note: use conda_env parameter to specify a different environment if needed
-# note: ML versions v0-v4 are available with varying parameter counts:
-# v0 ~9M, v1 ~30M, v2 ~23M, v3 ~31M, v4 ~17M. Default is v1.
-
-# perform merge using combined network + machine learning approach
-z_linked_combined <- LinkOrgs(x  = x, 
-                     y =  y, 
-                     by.x = "orgnames_x", 
-                     by.y = "orgnames_y",
-                     AveMatchNumberPerAlias = 10, 
-                     AveMatchNumberPerAlias_network = 1, 
-                     algorithm = "markov",
-                     DistanceMeasure = "ml", ml_version = "v1")
-
-  # Perform a merge using the ML approach, exporting name representations only
-  # Returns list(embedx = ..., embedy = ...) for manual linkage.
-  rep_joint <- LinkOrgs( 
-    x = x, y = y,
-    by.x = "orgnames_x",
-	by.y = "orgnames_y",
-    algorithm = "ml",
-    ExportEmbeddingsOnly = TRUE
-  )
-  
-  # returns list(embedx = ...)
-  rep_x <- LinkOrgs( 
-    x = x, y = NULL,
-    by.x = "orgnames_x",
-    algorithm = "ml",
-    ExportEmbeddingsOnly = TRUE
-  ) 
-  
-  # returns list(embedy = ...)
-  rep_y <- LinkOrgs( 
-    x = NULL, y = y,
-    by.y = "orgnames_y",
-    algorithm = "ml",
-    ExportEmbeddingsOnly = TRUE) 
+calibrated <- LinkOrgs(
+  left, right, by.x = "name", by.y = "alias",
+  algorithm = "fuzzy", AveMatchNumberPerAlias = 1, ReturnProgress = FALSE
+)
+calibrated[, c("name", "alias", "minDist")]
 ```
 
-## Comparison of Results with Ground Truth 
-Using the package, we can also assess performance against a ground-truth merged dataset (if available): 
-``` 
-# (After running the above code)
-z_true <- data.frame("orgnames_x"=x_orgnames, "orgnames_y"=y_orgnames)
+`AveMatchNumberPerAlias = A` targets roughly `A * sqrt(nrow(x) * nrow(y))`
+direct pairs in total, capped at the full cross product. With 100 rows on
+one side and 900 on the other, `A = 2` targets 600 pairs. That works out to
+6 per left row and 2/3 per right row on average.
 
-# Get performance matrix 
-PerformanceMatrix <- AssessMatchPerformance(x  = x, 
-                                            y =  y, 
-                                            by.x = "orgnames_x", 
-                                            by.y = "orgnames_y", 
-                                            z = z_linked_fuzzy, 
-                                            z_true = z_true)
+Calibration uses all finite distances between samples of up to 1,000 rows
+per side. Sampling, tied distances and the minimum cutoff of `1e-6` can
+change the count. In the [100 × 900 verification example](verification/REPORT.md#what-changed-in-the-examples),
+16 pairs tied at the cutoff and 606 qualified.
+
+### Use network information
+
+Run this with the same `left` and `right` tables. To try the other directory,
+change `"bipartite"` to `"markov"`.
+
+```r
+network <- LinkOrgs(
+  left, right, by.x = "name", by.y = "alias",
+  algorithm = "bipartite", AveMatchNumberPerAlias = 1,
+  MaxDist_network = 0.1, ReturnProgress = FALSE
+)
+network[, c("name", "alias", "stringdist", "stringdist2network", "minDist")]
 ```
+
+`stringdist` is the direct distance. For each shared community, LinkOrgs
+finds each name’s closest qualifying link, then multiplies the larger
+distance by `RelThresNetwork` (default 1.5). `stringdist2network` is the
+lowest of those scores. `NA` marks missing evidence. `minDist` is the
+lowest available score across both routes.
+
+For example, “oracle” and “oracle inc” have a direct distance of about
+0.44. Both names occur in the same community in the bundled directory,
+so the network distance and final score are zero.
+
+To calibrate directory links, use `AveMatchNumberPerAlias_network` in
+place of `MaxDist_network`. LinkOrgs calibrates each side against the
+directory separately. The network can add pairs beyond the direct target.
+
+### Machine learning and embeddings
+
+Run `BuildBackend()` once to set up the JAX model environment. If automatic
+detection fails, pass the path to the conda executable, for example
+`conda = "/path/to/miniforge3/bin/conda"`. The default environment is
+`LinkOrgs_env`. The model versions range from `"v0"` to `"v4"`, with `"v1"`
+as the default.
+
+```r
+LinkOrgs::BuildBackend(conda = "auto")
+```
+
+Use the tutorial tables to match with a model or export its representations.
+
+```r
+model_matches <- LinkOrgs(
+  left, right, by.x = "name", by.y = "alias",
+  algorithm = "ml", ml_version = "v1", AveMatchNumberPerAlias = 1
+)
+
+vectors <- LinkOrgs(
+  left, right, by.x = "name", by.y = "alias",
+  algorithm = "ml", ExportEmbeddingsOnly = TRUE
+)
+```
+
+`vectors$embedx` and `vectors$embedy` each contain the original names in
+the first column and one row of coordinates per input row. You can also
+export just one side by omitting the other table and its key. To reuse the
+coordinates, remove the name column and preserve the original row order.
+
+```r
+reused <- LinkOrgs(
+  left, right, by.x = "name", by.y = "alias",
+  embedx = as.matrix(vectors$embedx[, -1, drop = FALSE]),
+  embedy = as.matrix(vectors$embedy[, -1, drop = FALSE]),
+  AveMatchNumberPerAlias = 1
+)
+```
+
+For network matching with model distances, use `DistanceMeasure = "ml"`.
+The package can download directory embeddings for `"v0"` and `"v1"`.
+Install `R.utils` to read the compressed directory file.
+
+```r
+combined <- LinkOrgs(
+  left, right, by.x = "name", by.y = "alias",
+  algorithm = "markov", DistanceMeasure = "ml", ml_version = "v1",
+  AveMatchNumberPerAlias = 1, AveMatchNumberPerAlias_network = 1
+)
+```
+
+## Comparison of Results with Ground Truth
+
+Use the [quick start](#quick-start) objects to compare the matches with
+two known name pairs.
+
+```r
+truth <- data.frame(
+  org = c("Apple Inc", "Microsoft Corp"),
+  org.y = c("Apple", "Microsoft Corporation")
+)
+AssessMatchPerformance(x = x, y = y, z = matches, z_true = truth, by = "org")
+```
+
+`AssessMatchPerformance()` counts **distinct key pairs**. The two Apple
+years give one predicted name pair, so the three matching rows yield two
+true positives. The other two possible name pairs are true negatives.
+There are no false positives or false negatives in this example.
+
+## Verification
+
+The [verification report](verification/REPORT.md) explains the Lean proofs
+and the checks against LinkOrgs 0.02. They cover distance calculations,
+threshold calibration, assessment counts, worker splits, string matching,
+network scores and row joins. The proofs apply to the mathematical models
+under the [stated assumptions](verification/REPORT.md#trust-and-scope).
+They do not establish whether two names refer to the same real organization.
+
+The [recorded run](verification/evidence/replay.txt) passed all 124 package
+tests for 0.02. [Browse the 24 findings and regression tests](verification/FINDINGS.md)
+or [reproduce the checks](verification/README.md#reproduce-the-checks).
 
 ## Performance
+
+The figures below report the empirical results from the [published study](https://doi.org/10.1017/psrm.2024.55).
 
 <a href="https://doi.org/10.1017/psrm.2024.55#gh-light-mode-only">
   <img src="https://i0.wp.com/connorjerzak.com/wp-content/uploads/2025/12/linkorgs1_light.webp#gh-light-mode-only" alt="Figure 1 – light" width="400" height="400">
@@ -239,24 +253,29 @@ PerformanceMatrix <- AssessMatchPerformance(x  = x,
 </a>
 
 ## Improvements & Future Development Plan
-We're always looking to improve the software in terms of ease-of-use and its capabilities. If you have any suggestions/feedback, or need further assistance in getting the package working for your analysis, please email <connor.jerzak@gmail.com>. 
 
-In future releases, we will be expanding the merge capabilities (currently, we only allow inner joins [equivalent to setting `all = F` in the `merge` function from base `R`]; future releases will allow more complex inner, left, right, and outer joins).
+Version 0.02 returns inner joins. Future plans include left, right and full
+outer joins. For suggestions or help using the package, email
+<connor.jerzak@gmail.com>.
 
 ## Acknowledgments
+
 We thank [Beniamino Green](https://beniamino.org/about/), [Kosuke Imai](https://imai.fas.harvard.edu/),
-[Gary King](https://garyking.org/), [Xiang Zhou](https://scholar.harvard.edu/xzhou/home),  members of the Imai Research Workshop for valuable feedback. We also would like to thank [Gil Tamir](https://www.linkedin.com/in/gil-tamir-4176161b7/) and [Xiaolong Yang](https://xiaolong-yang.com/) for excellent research assistance. 
+[Gary King](https://garyking.org/), [Xiang Zhou](https://scholar.harvard.edu/xzhou/home)
+and members of the Imai Research Workshop for valuable feedback. We also thank
+[Gil Tamir](https://www.linkedin.com/in/gil-tamir-4176161b7/) and
+[Xiaolong Yang](https://xiaolong-yang.com/) for excellent research assistance.
 
 ## License
 Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0).
 This package is for academic and non-commercial use only.
 
-## References 
+## References
 
 Brian Libgober, Connor T. Jerzak. "Linking Datasets on Organizations Using Half-a-billion Open-collaborated Records." *Political Science Research and Methods*, 2025.
 [[PDF]](https://doi.org/10.1017/psrm.2024.55) [[Dataverse]](https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/EHRQQL&faces-redirect=true)
 [[Hugging Face]](https://huggingface.co/datasets/cjerzak/LinkOrgs)
-```
+```bibtex
 @article{LibgoberJerzak2025,
 	title={Linking datasets on organizations using half a billion open-collaborated records},
 	volume={13},
@@ -267,6 +286,4 @@ Brian Libgober, Connor T. Jerzak. "Linking Datasets on Organizations Using Half-
 	year={2025},
 	pages={923-942}
 }
-
 ```
-

@@ -23,7 +23,10 @@ The author approved D1–D5 before proof work and the [reviewed fixes](REVIEW.md
 before their local merge into `verification/lean` at `48d03f6`. On December 30,
 2026 the author approved integration of the full verification project
 at `9dab49e` into `master`, the repository's default branch. The package
-and root README match `ef232a6`. The published manuscript is unchanged.
+sources match `ef232a6`. Both manifests include the README from their
+respective revisions. The current [README](../README.md) and
+[package manual](../LinkOrgs.pdf) are maintained separately.
+The published manuscript is unchanged.
 
 ## What changed in the examples
 
@@ -289,8 +292,9 @@ From `verification/` in the proof worktree, run
 ./verify.sh
 ```
 
-The command requires both pinned Git objects. It checks the candidate
-working files for drift, builds the Lean library, runs both audits,
+The command requires both pinned Git objects. It compares the working
+package with `ef232a6` and the root README and manual with `HEAD`.
+It then builds the Lean library, runs both audits,
 reconstructs both source archives, verifies the hashes, installs each
 package into a temporary R library, runs the tests and regenerates the
 model and observation files for comparison. A mismatch stops the run.

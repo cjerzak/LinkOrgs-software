@@ -36,9 +36,11 @@ work=$(mktemp -d "$PWD/.local/verify.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 export LINKORGS_CACHE_DIR="$work/cache"
 mkdir -p "$LINKORGS_CACHE_DIR"
-# Run only on the pinned package. Reject tracked and untracked package drift.
-git -C .. diff --exit-code --stat "$candidate" -- LinkOrgs README.md
-git -C .. ls-files --others --exclude-standard -- LinkOrgs README.md > "$work/extra"
+# Pin the package to the reviewed candidate. The public guide and manual can
+# evolve separately. run_package still checks each archived README by hash.
+git -C .. diff --exit-code --stat "$candidate" -- LinkOrgs
+git -C .. diff --exit-code --stat HEAD -- README.md LinkOrgs.pdf
+git -C .. ls-files --others --exclude-standard -- LinkOrgs README.md LinkOrgs.pdf > "$work/extra"
 if [[ -s "$work/extra" ]]; then
   echo 'Untracked package inputs:' >&2
   cat "$work/extra" >&2
