@@ -17,6 +17,18 @@
 #'   Defaults to `by` if not specified.
 #' @param openBrowser Logical; if `TRUE`, opens browser for debugging. Default is `FALSE`.
 #'
+#' @details Predictions and ground truth are each deduplicated by the two
+#'   key values. Each key pair counts once even for inputs with repeated
+#'   rows. With a shared key name, the column with a `.y` suffix supplies
+#'   the right key when present. Otherwise, if an original column name is
+#'   absent, the corresponding `.x` or `.y` column is used. Rename ambiguous
+#'   keys that also collide with a score or another literal suffixed column.
+#'   Missing keys and a literal `"NA"` remain distinct.
+#'   A key in either prediction or truth that is absent from its corresponding
+#'   input table is an error.
+#'   The product of the distinct key counts is computed in double
+#'   precision. All integers up to `2^53` are representable exactly.
+#'
 #' @return A named numeric vector with the following elements:
 #' \describe{
 #'   \item{TruePositives}{Number of matches in `z` that are also in `z_true`.}
@@ -24,7 +36,7 @@
 #'   \item{FalseNegatives}{Number of matches in `z_true` that are not in `z`.}
 #'   \item{TrueNegatives}{Number of non-matches correctly identified (total pairs minus
 #'     TP, FP, and FN).}
-#'   \item{MatchedDatasetSize}{Number of rows in the predicted matches `z`.}
+#'   \item{MatchedDatasetSize}{Number of distinct key pairs in the predicted matches `z`.}
 #' }
 #'
 #' @examples
@@ -49,43 +61,37 @@
 #' @md
 
 AssessMatchPerformance <- function(x, y, z, z_true, by, by.x = by, by.y = by, openBrowser = F){
-  x[[by.x]] <- enc2utf8(x[[by.x]])
-  y[[by.y]] <- enc2utf8(y[[by.y]])
-
-  try(z[[by.x]] <- enc2utf8(z[[by.x]]),T)
-  try(z[[by.y]] <- enc2utf8(z[[by.y]]),T)
-
-  z_true[[by.x]] <- enc2utf8(z_true[[by.x]])
-  z_true[[by.y]] <- enc2utf8(z_true[[by.y]])
-
-  if(openBrowser==T){browser()}
-  `%fin%` <- function(x, table) {fmatch(x, table, nomatch = 0L) > 0L}
-  x <- as.matrix(x);y <- as.matrix(y);z <- as.matrix(z);z_true <- as.matrix(z_true);
-  totalCombs <- length( unique(x[,by.x]) ) * length( unique(y[,by.y]) )
-  ResultsMatrix <- c(matrix(0, nrow = 1, ncol = 5))
-  names(ResultsMatrix) <- c("TruePositives",
-                            "FalsePositives",
-                            "FalseNegatives",
-                            "TrueNegatives",
-                            "MatchedDatasetSize")
-
-  #drop remaining duplicates
-  dup_z_ <- duplicated(paste(z[,by.x], z[,by.y], sep= "___"))
-  dup_zhuman_ <- duplicated(paste(z_true[,by.x],z_true[,by.y],sep= "___"))
-  if( length(dup_z_) > 0 & nrow(z)>1 ){ z <- z[!dup_z_,] }
-  if( length(dup_z_) > 0 & nrow(z_true)>1 ){ z_true <- z_true[!dup_zhuman_,]  }
-
-  {
-    z_vec <- paste(z[, by.x], z[, by.y], sep = "____LINKED____")
-    z_true_vec <- paste(z_true[,by.x],z_true[,by.y],sep="____LINKED____")
-    z_in_truth <- table(  z_vec %fin% z_true_vec )
-    truth_in_z <- table(  z_true_vec %fin% z_vec )
-    NA20 <- function(ze){ if(is.na(ze)){ze <- 0};ze}
-    ResultsMatrix["TruePositives"] <- NA20(z_in_truth["TRUE"])
-    ResultsMatrix["FalsePositives"] <- NA20(z_in_truth["FALSE"])
-    ResultsMatrix["FalseNegatives"] <- NA20(truth_in_z["FALSE"])
-    ResultsMatrix["TrueNegatives"] <- totalCombs - ResultsMatrix["TruePositives"] - ResultsMatrix["FalsePositives"] - ResultsMatrix["FalseNegatives"]
+  if (openBrowser) browser()
+  keys <- function(tbl, column) {
+    if (!column %in% names(tbl)) stop(sprintf("Missing match column '%s'", column))
+    enc2utf8(as.character(tbl[[column]]))
   }
-  ResultsMatrix["MatchedDatasetSize"] <- nrow(z)
-  return( ResultsMatrix  )
+  xkeys <- unique(keys(x,by.x))
+  ykeys <- unique(keys(y,by.y))
+  totalCombs <- as.double(length(xkeys)) * length(ykeys)
+  pairs <- function(tbl, name) {
+    # Use separate fields. Any concatenation delimiter can occur in a name.
+    left <- by.x
+    right <- by.y
+    if (!left %in% names(tbl) && paste0(left, ".x") %in% names(tbl))
+      left <- paste0(left, ".x")
+    if ((identical(by.x,by.y) || !right %in% names(tbl)) &&
+        paste0(right, ".y") %in% names(tbl))
+      right <- paste0(right, ".y")
+    result <- unique(data.table(left_key=keys(tbl,left), right_key=keys(tbl,right)))
+    if (!all(result$left_key %in% xkeys) || !all(result$right_key %in% ykeys))
+      stop(sprintf("%s contains keys outside the input pair universe", name))
+    result
+  }
+  pred <- pairs(z, "z")
+  truth <- pairs(z_true, "z_true")
+  both <- nrow(merge(pred,truth,by=c("left_key","right_key"),sort=FALSE))
+  ResultsMatrix <- c(TruePositives=both,
+                     FalsePositives=nrow(pred)-both,
+                     FalseNegatives=nrow(truth)-both,
+                     TrueNegatives=0,
+                     MatchedDatasetSize=nrow(pred))
+  ResultsMatrix["TrueNegatives"] <- totalCombs - ResultsMatrix["TruePositives"] -
+    ResultsMatrix["FalsePositives"] - ResultsMatrix["FalseNegatives"]
+  ResultsMatrix
 }

@@ -1,6 +1,6 @@
 Package: LinkOrgs
 Title: LinkOrgs: Algorithms for Organizational Record Linkage 
-Version: 0.01
+Version: 0.02
 Authors@R: c(person(given = "Connor", family = "Jerzak",
                     role = c("aut", "cre"),
                     email = "connor.jerzak@gmail.com",
@@ -21,7 +21,7 @@ License: CC BY-NC-ND 4.0
 Encoding: UTF-8
 LazyData: true
 Imports: data.table,plyr,stringdist,parallel,stringr,dplyr,fastmatch,reticulate,foreach,doParallel,digest
-Suggests: testthat (>= 3.0.0), knitr, rmarkdown, text
+Suggests: testthat (>= 3.0.0), knitr, rmarkdown, text, R.utils (>= 2.13.0)
 VignetteBuilder: knitr
 Config/testthat/edition: 3
-RoxygenNote: 7.3.3
+Config/roxygen2/version: 8.0.0

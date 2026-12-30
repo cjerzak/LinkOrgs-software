@@ -2,7 +2,7 @@
 % Please edit documentation in R/LinkOrgs_PFuzzyEuclideanInternal.R
 \name{pDistMatch_euclidean}
 \alias{pDistMatch_euclidean}
-\title{Compute Euclidean Distances Between Embeddings (Internal)}
+\title{Compute Normalized Euclidean Distances Between Embeddings}
 \usage{
 pDistMatch_euclidean(
   embedx,
@@ -19,11 +19,11 @@ correspond to observations and columns to embedding dimensions.}
 \item{embedy}{Numeric matrix; embeddings for the second set of observations. Rows
 correspond to observations and columns to embedding dimensions.}
 
-\item{MaxDist}{Numeric; maximum allowed Euclidean distance. Pairs with distances
+\item{MaxDist}{Numeric; maximum allowed normalized Euclidean distance. Pairs with distances
 greater than this threshold are excluded. If \code{NULL}, all pairs are returned.}
 
 \item{embedDistMetric}{Optional function; custom distance metric. If \code{NULL},
-Euclidean distance is computed. The function should take two arguments:
+Euclidean distance divided by the square root of the dimension is computed. The function should take two arguments:
 one embedding as a column-shaped object and the transposed candidate
 embedding matrix. It must return one numeric distance per candidate.}
 
@@ -35,7 +35,7 @@ A data frame with three columns:
 \describe{
 \item{ix}{Integer; row index in \code{embedx} of the matched record.}
 \item{iy}{Integer; row index in \code{embedy} of the matched record.}
-\item{stringdist}{Numeric; the Euclidean distance between the matched pair's
+\item{stringdist}{Numeric; the normalized Euclidean distance between the matched pair's
 embeddings (named \code{stringdist} for consistency with discrete matching).}
 }
 Returns an empty data frame if no matches are found below \code{MaxDist}.
@@ -51,8 +51,10 @@ embedding vectors. For efficiency:
 \itemize{
 \item Automatically swaps \code{embedx} and \code{embedy} if \code{embedy} has fewer rows for
 better vectorization.
-\item Uses JAX for GPU acceleration when available (detected automatically).
-\item Rounds embeddings to reduce precision overhead when embedding precision differs.
+\item Uses R by default. Set \code{options(LinkOrgs.use_jax = TRUE)} to opt in to
+JAX on a backend supporting 64-bit arithmetic. Loading Python modules
+in the session does not change the selected backend.
+\item Preserves the input coordinates without rounding one table to the other.
 }
 
 The function is typically called by \code{\link[=pFuzzyMatch_euclidean]{pFuzzyMatch_euclidean()}} rather than

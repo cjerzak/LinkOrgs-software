@@ -1,0 +1,26 @@
+finding	commit	initial_check	tests	assertions	failed	errors	skipped	warnings	change
+F1	d16880802fb82743907770d06e321df438c3c302	failed	87	184	0	0	0	0	preserve each matching row pair and bump LinkOrgs to 0.02
+F13	3d8c3eb8a408497a040ea013d2eafd092d933404	failed	88	188	0	0	0	0	retain all distinct normalized alias-community links
+F12	90864a2c91cc4dd80ea6f15fe539107f3c06306f	failed	89	189	0	0	0	0	cap workers before scheduling the complete input and avoid global registration
+F15	a832de8e46a345b4cef9b82ecb74c65fa67f3757	error	90	198	0	0	0	0	use balanced nonempty blocks and bound workers on small inputs
+F11	f3029f576ffac06cdef868a1b4beb62425992535	failed	91	209	0	0	0	0	index all full windows without truncating long names
+F8	b9048fcad1956f291f76180eeeb9fca10f694ff4	failed	92	212	0	0	0	0	remove asymmetric frequency filter from candidate generation
+F3	b5178d525fc2e982ec68af877ca50804b23d63d8	failed	94	218	0	0	0	0	calibrate on all finite distances in the sampled product
+F2	2d87e4577f256ae9396a9a6d558755def97cc77d	failed	96	260	0	0	0	0	match every qualifying pair using threshold-aware q-gram indexing
+F4	28730d7ddebe68b0538fce8de251fd496f822f01	help assertion failed	97	262	0	0	0	0	specify the geometric target and check unequal table sizes
+F18	523e58f82d9444f0cc1bb1d22e115fd407dee8d8	failed	99	266	0	0	0	0	honor explicit direct and network cutoffs when defaults are implicit
+F9	d60fc7e7c52701a3992b4d758ff2f1cc29804d61	failed	100	269	0	0	0	0	stop rounding one embedding table to the precision of the other
+F5	8758b80deb028bade2ec991cb62783d8cfd1fb9c	failed	102	274	0	0	0	0	use unsmoothed normalized distance and an explicit JAX backend
+F14	44a73ec3f0b821e724162c21a4748e739ad45e33	failed	103	276	0	0	0	0	promote large table products before worker selection and performance counts
+F16	a9b399cd82e65498cacf94e8675bc4f12ce35f64	failed	106	283	0	0	0	0	count distinct pairs without lossy labels or singleton dimension drops
+F17	84f1d57877ba87be2606273d3ac4e2866c0154fe	failed	107	286	0	0	0	0	reject predictions and reference pairs outside the input keys
+F10	3c3ff0f6c48267cc95db5d2b12b19e8bb3c18133	failed	109	293	0	0	0	0	normalize whitespace last on inputs and directory aliases
+F19	52a0ada45c1e9a2bfed99e233707daf33af43dee	failed	110	297	0	0	0	0	preserve one-column frames for empty and nonempty wrapper outputs
+F7	9a11b430e15aa0906901fb0fba9114ac1f8d0d3d	failed	111	301	0	0	0	0	retain both original keys and assess same-name joins
+F6	d53729aec9f969c8c34cdcfc5f6a8557ba5aa251	failed	113	313	0	0	0	0	bind typed source rows by position and disambiguate overlapping columns
+F21	a9ce92cc65113bb6e3b70e5fbf05988bc58e7fab	failed	115	335	0	0	0	0	score explicit network paths before selecting each row pair minimum
+F20	8a5e1486d83e4a94b2f2246770d7e5eb96ec8f98	error	119	343	0	0	0	0	align supplied embeddings with directory rows for both network algorithms
+F22	1dd79bfbcf04928300c03a81819e3b7d5520632e	failed	120	345	0	0	0	0	calibrate directional embedding distances in the caller’s input order
+F23	b78f69834cd6d33b7b5ef1d02871f87b6dc7e17c	error	122	348	0	0	0	0	resolve join suffixes in performance assessment
+F24	8da98b3f8d3a288151d190052dc415700b5c7553	failed	123	354	0	0	0	0	restore caller options after matching succeeds or fails
+F2	c8bda6b437e09aa41445cb6558e6a4702fa1bc91	benchmark	124	386	0	0	0	0	prune weak Jaccard overlaps with a necessary bound at one half

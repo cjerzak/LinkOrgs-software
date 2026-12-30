@@ -1,0 +1,42 @@
+id	example	observed	comparison
+F1	firm-year panel rows	2	3
+F2	aba / bab at q=2 and threshold 0	0	1
+F2	ibm / ibn at edit distance 1	0	1
+F2	disjoint names at Inf	0	4
+F3	pairs used for calibration	66369	160000
+F3	threshold rank / below / tied	332 / 329 / 15	accept through final tie
+F3	returned pairs vs full-sample quantile	344	840
+F3	full-sample count vs geometric target	840	800
+F3	full-sample averages per x / per y	2.100 / 2.100	2 per side only for balanced sizes before ties
+F4	pairs used for calibration	36531	90000
+F4	threshold rank / below / tied	244 / 238 / 7	accept through final tie
+F4	returned pairs vs full-sample quantile	245	606
+F4	full-sample count vs geometric target	606	600
+F4	full-sample averages per x / per y	6.060 / 0.673	2 per side only for balanced sizes before ties
+F5	54 pairs at threshold 1.4 before / after JAX imports	0 / 29	identical counts
+F5	same ranking in binary16 and R	FALSE	real arithmetic only
+F5	JAX distance at coordinate difference 300	Inf	300
+F6	retained dotted and conflicting columns	0	4
+F7	original right name visible	FALSE	TRUE
+F8	equal-sized inputs short-first / long-first	1 / 0	1 / 1
+F9	maximum error in original Euclidean units	0.7858905	0
+F10	post-punctuation distance	0.111111	0
+F11	trigrams for a 126-character name	100	124
+F12	4 workers capped at 2	30	60
+F13	ambiguous names / links lost / distinct links	1313 / 1356 / 563685	retain every link
+F14	50000 x 50000 true negatives	NA	2499999999
+F14	50000 x 50000 automatic core selection	missing value where TRUE/FALSE needed	valid core count
+F15	55 rows on 62 cores	'breaks' are not unique	55
+F16	two predictions collapse to one	incorrect number of dimensions	one true positive
+F16	false negatives with no predictions	3	2
+F17	true negatives for out-of-universe truth	-2	invalid input
+F18	pairs above 0.1 with implicit calibration	7	0
+F18	maximum returned distance	0.92	0.1
+F19	discrete wrapper names	V1 V2 stringdist	a b stringdist
+F19	embedding wrapper names	V1 V2 stringdist	a b stringdist
+F20	precomputed embeddings and bipartite	object 'directory' not found	working path or explicit validation
+F21	network score for two positive 1/8 legs	0	0.1875
+F22	pairs after calibration with a directional metric	9	6
+F24	timeout and absent quiet setting after matching	1200 / 0	27 / 1
+extra	true positives for colliding pair labels	2	3
+extra	empty q-gram sets in a batch vs alone	NaN	0

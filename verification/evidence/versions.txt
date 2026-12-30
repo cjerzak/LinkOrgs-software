@@ -1,0 +1,29 @@
+Lean (version 4.37.1, arm64-apple-darwin24.6.0, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Lake version 5.0.0-src+6be762c (Lean version 4.37.1)
+mathlib 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Python 3.13.7
+jax==0.11.2
+jaxlib==0.11.2
+ml-dtypes==0.7.0
+numpy==2.5.3
+opt-einsum==3.4.0
+scipy==1.18.1
+R version 4.6.0 (2026-04-24) aarch64-apple-darwin23
+data.table 1.18.4
+digest 0.6.39
+dplyr 1.2.1
+fastmatch 1.1.8
+foreach 1.5.2
+doParallel 1.0.17
+plyr 1.8.9
+reticulate 1.46.0
+stringr 1.6.0
+stringdist 0.9.17
+testthat 3.3.2
+jsonlite 2.0.0
+stringi 1.8.7
+R.utils 2.13.0
+parallel 4.6.0
+stats 4.6.0
+roxygen2 8.0.0
+computation2lean.skill bf2ca7d465749e25bf1c56f364c39b115788df81be356745d2ea7a3f97a1f6d5

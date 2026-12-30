@@ -44,12 +44,25 @@ A named numeric vector with the following elements:
 \item{FalseNegatives}{Number of matches in \code{z_true} that are not in \code{z}.}
 \item{TrueNegatives}{Number of non-matches correctly identified (total pairs minus
 TP, FP, and FN).}
-\item{MatchedDatasetSize}{Number of rows in the predicted matches \code{z}.}
+\item{MatchedDatasetSize}{Number of distinct key pairs in the predicted matches \code{z}.}
 }
 }
 \description{
 Computes match performance metrics (true/false positive and true/false negative rates)
 by comparing predicted matches against a ground-truth dataset.
+}
+\details{
+Predictions and ground truth are each deduplicated by the two
+key values. Each key pair counts once even for inputs with repeated
+rows. With a shared key name, the column with a \code{.y} suffix supplies
+the right key when present. Otherwise, if an original column name is
+absent, the corresponding \code{.x} or \code{.y} column is used. Rename ambiguous
+keys that also collide with a score or another literal suffixed column.
+Missing keys and a literal \code{"NA"} remain distinct.
+A key in either prediction or truth that is absent from its corresponding
+input table is an error.
+The product of the distinct key counts is computed in double
+precision. All integers up to \code{2^53} are representable exactly.
 }
 \examples{
 # Create synthetic data

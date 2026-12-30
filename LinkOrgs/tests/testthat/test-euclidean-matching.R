@@ -18,10 +18,10 @@ test_that("Identical embeddings have distance ~0", {
   expect_lt(abs(result$stringdist[1]), 1e-10)
 })
 
-test_that("Distance is sqrt(2) for orthogonal unit vectors", {
+test_that("Distance is sqrt(2/d) for orthogonal unit vectors", {
   embed_x <- matrix(c(1, 0, 0, 0, 0, 0, 0, 0, 0, 0), nrow = 1)
   embed_y <- matrix(c(0, 1, 0, 0, 0, 0, 0, 0, 0, 0), nrow = 1)
-  expected_dist <- sqrt(2)
+  expected_dist <- sqrt(2 / ncol(embed_x))
 
   result <- pDistMatch_euclidean(
     embedx = as.data.frame(embed_x),
